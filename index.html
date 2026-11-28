@@ -1581,7 +1581,7 @@ function zrTick(){
   },100);
 }
 function zrAns(v){
-  if(V.lock||V.end)return;V.lock=true;const c=V.cur,ok=v!==null&&v===c.t;
+  if(V.lock||V.end)return;V.lock=true;const c=V.cur,ok=v!==null&&v===c.t;(V.hist=V.hist||[]).push({c,v,ok});
   if(ok){
     V.streak++;V.best=Math.max(V.best||0,V.streak);
     const hot=V.streak>=5;V.score+=hot?2:1;beep('coin');fxVib(20);
@@ -1600,7 +1600,7 @@ function vZR(){
   if(V.end){
     return `<div class="top"><h2>Supervivencia Zona Roja</h2></div>${guideRow(V.newbest&&V.score>0?ps('ok'):ps('guide'),76,V.newbest&&V.score>0?'Nuevo récord: '+V.score+' puntos.':V.score+' puntos. Récord: '+((S.mgb&&S.mgb.zr)||0)+'.')}
     <div class="card"><p class="sub" style="margin:0 0 6px">Mejor racha: ${V.best||0}. ${V.xpg!=null&&V.xpg<Math.round(V.score)?'Se llegó al tope diario de méritos del arcade: el resto de la práctica sigue sumando.':''}</p>
-    ${V.miss.length?`<p class="sub" style="margin:8px 0 6px">Fallos de esta ronda, con la respuesta correcta:</p>${V.miss.map(m=>`<div class="mist" style="margin-bottom:8px"><b>Art. ${m.a.join(', ')}</b> · ${esc(m.q)}${m.claim?`<br><span class="sub">Propuesta: ${esc(m.claim)}</span>`:''}<br><b>${m.t?'Era verdadero':'Era falso'}</b>${m.right&&!m.t?` · lo correcto: ${esc(m.right)}`:''}<br><span class="sub">${esc(m.w||'')}</span></div>`).join('')}`:'<p class="sub">Sin fallos esta ronda.</p>'}
+    ${zrHistHtml()}
     <button class="btn block" style="margin-top:10px" data-act="mg:zr">Jugar otra vez</button><button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`;
   }
   const c=V.cur,hot=V.streak>=5,f=V.fb;
@@ -1666,7 +1666,7 @@ function rtInit(){
   requestAnimationFrame(loop);
 }
 function rtResolve(z){
-  V.lock=true;const c=V.cur,ok=V.ln===c.ok,W=z.clientWidth,cx=(V.ln?.75:.25)*W,cy=z.clientHeight-90;
+  V.lock=true;const c=V.cur,ok=V.ln===c.ok,W=z.clientWidth,cx=(V.ln?.75:.25)*W,cy=z.clientHeight-90;(V.hist=V.hist||[]).push({c,pick:c.opts[V.ln],ok});
   z.querySelectorAll('.gt').forEach(e=>e.classList.add(+e.dataset.k===c.ok?'gok':'gno'));
   if(ok){V.score++;V.streak++;beep('coin');fxVib(20);fxBurst(z,cx,cy,true);fxText(z,cx-14,cy-30,V.streak>=3?'x'+V.streak:'+1','#ffd23f');V.wait=.55}
   else{V.lives--;V.streak=0;beep('no');fxShake(z);fxVib(120);fxBurst(z,cx,cy,false);mgFail(c.a&&c.a.length?c.a:[63]);
@@ -1674,12 +1674,27 @@ function rtResolve(z){
   rtHud();
   if(V.lives<=0||V.score>=V.goal){V.wait=99;setTimeout(()=>{if(V.n==='mg'&&V.g==='rt'&&!V.end)mgEnd()},ok?700:1300)}
 }
+
+function rtHistHtml(){
+  const H=V.hist||[],bad=H.filter(h=>!h.ok),good=H.filter(h=>h.ok);
+  const lab=c=>c.a&&c.a.length?'Art. '+c.a.join(', '):'Trámite';
+  const bx=bad.length?`<p class="sub" style="margin:10px 0 6px"><b>Falladas (${bad.length})</b>: lo que se eligió y lo correcto</p>${bad.map(h=>`<div class="mist" style="margin-bottom:8px"><b>${lab(h.c)}</b> · ${esc(h.c.q)}<br>Se eligió: <b style="color:var(--rz)">${esc(h.pick)}</b><br>Correcta: <b>${esc(h.c.right)}</b><br><span class="sub">${esc(h.c.w||'')}</span></div>`).join('')}`:'<p class="sub" style="margin:10px 0 6px">Sin portones equivocados.</p>';
+  const gx=good.length?`<p class="sub" style="margin:10px 0 6px"><b>Acertadas (${good.length})</b>: para fijar la respuesta</p>${good.map(h=>`<div class="mist" style="margin-bottom:8px;border-color:#6bb544"><b>${lab(h.c)}</b> · ${esc(h.c.q)}<br>Correcta: <b style="color:#3f7a24">${esc(h.c.right)}</b><br><span class="sub">${esc(h.c.w||'')}</span></div>`).join('')}`:'';
+  return bx+gx;
+}
+function zrHistHtml(){
+  const H=V.hist||[],bad=H.filter(h=>!h.ok),good=H.filter(h=>h.ok);
+  const stm=c=>esc(c.q)+(c.claim?`<br><span class="sub">Propuesta: ${esc(c.claim)}</span>`:'');
+  const bx=bad.length?`<p class="sub" style="margin:10px 0 6px"><b>Falladas (${bad.length})</b></p>${bad.map(h=>`<div class="mist" style="margin-bottom:8px"><b>Art. ${h.c.a.join(', ')}</b> · ${stm(h.c)}<br>Se marcó: <b style="color:var(--rz)">${h.v===null?'Sin respuesta (se acabó el tiempo)':h.v?'Verdadero':'Falso'}</b> · Era: <b>${h.c.t?'Verdadero':'Falso'}</b>${h.c.right&&!h.c.t?`<br>Lo correcto: <b>${esc(h.c.right)}</b>`:''}<br><span class="sub">${esc(h.c.w||'')}</span></div>`).join('')}`:'<p class="sub" style="margin:10px 0 6px">Sin fallos esta ronda.</p>';
+  const gx=good.length?`<p class="sub" style="margin:10px 0 6px"><b>Acertadas (${good.length})</b>: para fijar la respuesta</p>${good.map(h=>`<div class="mist" style="margin-bottom:8px;border-color:#6bb544"><b>Art. ${h.c.a.join(', ')}</b> · ${stm(h.c)}<br>Era: <b style="color:#3f7a24">${h.c.t?'Verdadero':'Falso'}</b>${h.c.right&&!h.c.t?` · Lo correcto: <b>${esc(h.c.right)}</b>`:''}<br><span class="sub">${esc(h.c.w||'')}</span></div>`).join('')}`:'';
+  return bx+gx;
+}
 function vRT(){
   if(V.end){
     const win=V.score>=V.goal;
     return `<div class="top"><h2>Ruta a la licencia</h2></div>${guideRow(win?ps('ok'):ps('guide'),76,win?'Llegó a la meta: '+V.score+' de '+V.goal+' portones.':'Se quedó en el trámite: '+V.score+' de '+V.goal+'. Récord: '+((S.mgb&&S.mgb.rt)||0)+'.')}
     <div class="card"><p class="sub" style="margin:0 0 6px">${V.xpg!=null&&V.xpg<Math.round(V.score)?'Se llegó al tope diario de méritos del arcade.':'Cada portón correcto suma méritos.'}</p>
-    ${V.miss.length?`<p class="sub" style="margin:8px 0 6px">Para repasar, con la respuesta correcta:</p>${V.miss.map(m=>`<div class="mist" style="margin-bottom:8px"><b>${m.a&&m.a.length?'Art. '+m.a.join(', '):'Trámite'}</b> · ${esc(m.q)}<br><b>Correcta: ${esc(m.right)}</b><br><span class="sub">${esc(m.w||'')}</span></div>`).join('')}`:'<p class="sub">Sin portones equivocados.</p>'}
+    ${rtHistHtml()}
     <button class="btn block" style="margin-top:10px" data-act="mg:rt">Jugar otra vez</button><button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`;
   }
   return `<div class="top"><button class="btn ghost sm" data-act="mgx">Salir</button><span class="tag" id="tl"></span><span class="tag" id="ts">0 de ${V.goal}</span></div><div class="card" id="tq" style="margin-top:8px;min-height:84px"></div>
