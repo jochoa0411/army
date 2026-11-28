@@ -999,8 +999,9 @@ function nav(){
   return `<nav class="nav" aria-label="Secciones"><div class="in">${it.map(([k,l,i])=>`<button data-go="${k}" ${cur===k?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></button>`).join('')}</div></nav>`;
 }
 function render(){
-  const f={onb:vOnb,home:vHome,topics:vTopics,topic:vTopic,lesson:vLesson,cards:vCards,prac:vPrac,run:vRun,sum:vSum,sim:vSim,simrun:vRun,patrol:vPatrol,dato:vDato,inst:vInst,mg:vMG,blank:vBlank,prog:vProg,ley:vLey,paper:vPaper,pgrade:vPGrade}[V.n]||vHome;
-  const hideNav=V.n==='onb'||V.n==='inst';
+  if(!S.tos&&V.n!=='tos')V={n:'tos',gate:true};
+  const f={tos:vTos,onb:vOnb,home:vHome,topics:vTopics,topic:vTopic,lesson:vLesson,cards:vCards,prac:vPrac,run:vRun,sum:vSum,sim:vSim,simrun:vRun,patrol:vPatrol,dato:vDato,inst:vInst,mg:vMG,blank:vBlank,prog:vProg,ley:vLey,paper:vPaper,pgrade:vPGrade}[V.n]||vHome;
+  const hideNav=V.n==='onb'||V.n==='inst'||(V.n==='tos'&&V.gate);
   $app.innerHTML=`<div class="wrap">${f()}</div>${hideNav?'':nav()}`;
   if(V.n==='simrun')startTimer();
   if(document.querySelector('.mv'))steps(6,170);
@@ -1012,6 +1013,25 @@ function render(){
 function ring(p,color){const r=44,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="${color||'var(--brand)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div class="n">${pct(p)}%<small>Dominio</small></div></div>`}
 function daysLeft(){if(!S.p||!S.p.date)return null;const d=Math.ceil((new Date(S.p.date+'T00:00:00')-new Date(todayStr()+'T00:00:00'))/864e5);return d}
 
+
+const TOS=[
+['Qué es','Material de estudio de carácter informativo y académico, elaborado por un particular a partir del Instructivo de Evaluación Primera Licencia de la DIGECAM y del Decreto 15-2009, Ley de Armas y Municiones.'],
+['No es oficial','No pertenece a la DIGECAM, al Ministerio de la Defensa Nacional ni a ninguna entidad del Estado, y ninguna lo ha revisado, avalado o autorizado. Los nombres de instituciones se mencionan solo para identificar las fuentes.'],
+['Sin garantía de resultados','Nada de lo que aquí aparece garantiza aprobar el examen ni ningún otro resultado. Las preguntas, simulacros, niveles y porcentajes son ayudas de práctica redactadas por el autor. El examen real puede traer otras preguntas, otra redacción, otro formato y otros temas. Los métodos de estudio de la guía buscan ayudar a aprender mejor, pero el resultado depende de cada persona.'],
+['Puede tener errores','Aunque se preparó con cuidado, puede contener errores u omisiones, o quedar desactualizada si cambian la ley o el instructivo. Ante cualquier diferencia, prevalecen el texto vigente de la ley y lo que indique la DIGECAM. Conviene verificar cada dato en la fuente oficial antes de darlo por cierto.'],
+['Información de dominio público','La ley y el instructivo son de dominio público. Se pueden consultar gratis en los sitios oficiales de la DIGECAM y en las publicaciones oficiales del Diario de Centro América y del Congreso de la República. Esta guía solo ordena ese contenido para estudiarlo.'],
+['No es asesoría legal','No sustituye a un abogado ni a un instructor autorizado. No debe usarse para decidir sobre la tenencia, portación o uso de armas. Tener y portar un arma exige licencia vigente y cumplir la ley.'],
+['Responsabilidad','Se usa bajo la propia responsabilidad de cada persona. En la medida que la ley permita, el autor no responde por decisiones, pérdidas, trámites, multas ni resultados de examen relacionados con el uso de la guía.'],
+['Datos','El progreso se guarda solo en este dispositivo, sin cuentas y sin enviarlo a ningún servidor. Borrar los datos del navegador borra el avance.'],
+['Derechos de autor','La selección, redacción, preguntas, juegos y diseño pertenecen a su autor. No se pueden copiar, redistribuir ni vender sin su permiso. El texto de la ley sigue siendo público.']
+];
+function vTos(){
+  const gate=V.gate;
+  return `<div class="top">${gate?`<div class="brand"><img class="logo" src="${LOGO}" alt="">Guía de portación</div>`:`<button class="btn ghost sm" data-go="prog">← Volver</button>`}</div>
+  <div class="card stack"><h1>Aviso importante y términos de uso</h1><p class="sub" style="margin:0"><b>Esta guía es solo informativa y académica. No garantiza aprobar el examen.</b> Leer completo antes de usarla.</p>
+  ${TOS.map(([t,b],i)=>`<div><h3 style="margin:0 0 4px">${i+1}. ${t}</h3><p class="sub" style="margin:0">${b}</p></div>`).join('')}
+  ${gate?`<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="tk" ${V.ck?'checked':''} data-act="tosck" style="margin-top:4px;width:22px;height:22px"><span>Leí este aviso, entiendo que no hay garantía y que debo verificar los datos en las fuentes oficiales.</span></label><button class="btn block" data-act="tosok" ${V.ck?'':'disabled'}>Aceptar y continuar</button>`:S.tos?`<p class="sub" style="margin:0">Aceptado el ${esc(S.tos.d)}.</p>`:''}</div>`;
+}
 function vOnb(){
   const p=V.p||(V.p={name:'',date:'',mins:20,style:'mix',retake:false});
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-set="${k}:${v}" aria-pressed="${String(p[k])===String(v)}">${l}</button>`).join('')}</div>`;
@@ -1027,7 +1047,7 @@ function vOnb(){
    <button class="btn block" data-act="onbdone">Continuar al diagnóstico</button>
    <p class="sub" style="margin:0">El reconocimiento es una patrulla de unas 40 preguntas, un puesto por tema y sin correcciones. Cada pregunta tiene tiempo límite (30 segundos, más en las de varias respuestas o escritas) y si se agota cuenta como mala. Con ese resultado la guía decide qué temas reforzar primero.</p>
   </d
-  <p class="sub" style="margin:10px 4px 0;text-align:center">Material de estudio no oficial, hecho a partir del instructivo. No sustituye al texto de la ley ni al instructivo vigente de la DIGECAM.</p>`;
+  <p class="sub" style="margin:10px 4px 0;text-align:center">Material informativo y académico, no oficial. Sin garantía de resultados. La ley y el instructivo son de dominio público y se consultan en sitios oficiales.</p>`;
 }
 function dayState(){const t=todayStr();if(S.day.d!==t)S.day={d:t,done:[],n:0};return S.day}
 function plan(){
@@ -1560,7 +1580,7 @@ function vBlank(){
   const r=V.list[V.i];
   const top=`<div class="top"><button class="btn ghost sm" data-go="prac">← Practicar</button><span class="tag">${V.i+1} de ${V.list.length}</span></div>`;
   if(V.i>=V.list.length){const pc=V.tot?Math.round(V.sc*100/V.tot):0;return top.replace(/<span.*<\/span>/,'')+`<div class="card stack"><h2>Hoja en blanco: ${V.sc} de ${V.tot} puntos</h2><p class="sub">${pc>=80?'Se sabe de memoria. Mañana vuelve a salir para confirmar.':'Los artículos con puntos fallados vuelven mañana en el repaso.'}</p>${V.miss&&V.miss.length?`<div class="stack">${V.miss.map(m=>`<div class="mist"><b>Art. ${m.a}</b> · ${esc(m.d)}<br><span class="sub">${esc(m.p)}${m.i?' · inconmutable':''}${m.c?' · comiso: '+esc(m.c):''}</span></div>`).join('')}</div>`:''}<button class="btn block" data-act="blank">Otra ronda</button></div>`}
-  if(V.ph==='w')return top+`<div class="card stack"><span class="lbl">Art. ${r.a}</span><div class="q" style="margin:0">«${esc(r.d)}»</div><p class="sub" style="margin:0">Sin mirar la tabla: escribir la pena en años${r.i===1?', si es conmutable o inconmutable':''}${r.c?' y qué se decomisa':''}. Igual que en el examen.</p>
+  if(V.ph==='w')return top+`<div class="card stack"><span class="lbl">Art. ${r.a}</span><div class="q" style="margin:0">«${esc(r.d)}»</div><p class="sub" style="margin:0">Sin mirar la tabla: escribir la pena en años${r.i===1?', si es conmutable o inconmutable':''}${r.c?' y qué se decomisa':''}.</p>
   <textarea id="bt" rows="4" placeholder="Escribir aquí" style="width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:12px">${esc(V.txt)}</textarea><button class="btn block" data-act="bchk">Corregir</button></div>`;
   return top+`<div class="card stack"><span class="lbl">Art. ${r.a} · ${esc(r.d)}</span><span class="lbl">Tu respuesta</span><p style="margin:0">${V.txt?esc(V.txt):'<i>En blanco</i>'}</p><span class="lbl">Puntos (tocar para corregir)</span>
   ${V.pts.map((p,k)=>`<button class="btn ${p.ok?'':'ghost'} block" style="text-align:left" data-act="bpt:${k}">${p.ok?'✓':'✗'} ${esc(p.l)}</button>`).join('')}${r.x?`<p class="sub" style="margin:0">${esc(r.x)}</p>`:''}<button class="btn block" data-act="bnx">${V.i+1>=V.list.length?'Ver resultado':'Siguiente'}</button></div>`;
@@ -1571,9 +1591,9 @@ function vPrac(){
   const m=[['adapt','Práctica adaptativa','Mezcla ajustada a tu nivel, con más peso en la zona roja y en lo que más se falla.','btn'],
    ['key','Zona roja','Solo preguntas de los Arts. 4, 6, 9, 10, 63 y 73.','btn rz'],
    ['pen','Delitos, penas y multas','Años de prisión, multas, inconmutables y comiso (Arts. 99 a 136).','btn rz'],
-   ['hard','Examen real','Preguntas escritas y enunciados trampa con opciones casi idénticas. El nivel más difícil.','btn rz'],
+   ['hard','Avanzado','Preguntas escritas y enunciados trampa con opciones casi idénticas. El nivel más difícil.','btn rz'],
    ['err','Mis errores','Preguntas que fallaste o que siguen frágiles ('+errN+').','btn ghost']];
-  return `<div class="top"><h2>Practicar</h2></div>${guideRow(ps('key'),64,sub('Elegir misión. La más difícil es "Examen real".'))}<div class="stack">${missionCard()}<div class="card">${hi('lupa','Hoja en blanco')}<p class="sub" style="margin:6px 0 12px">Escribir de memoria la pena, si es inconmutable y el comiso. Es lo más parecido al examen escrito y lo que mejor fija el dato.</p><button class="btn rz block" data-act="blank">Empezar</button></div>${mgCard()}${m0}${m.map(([k,t,d,c])=>`<div class="card">${hi(({adapt:'brujula',key:'diana',pen:'balanza',hard:'boina',err:'lupa'})[k],t)}<p class="sub" style="margin:6px 0 12px">${d}</p><button class="${c} block" data-act="start:${k}" ${k==='err'&&!errN?'disabled':''}>Empezar</button></div>`).join('')}
+  return `<div class="top"><h2>Practicar</h2></div>${guideRow(ps('key'),64,sub('Elegir misión. La más difícil es "Avanzado".'))}<div class="stack">${missionCard()}<div class="card">${hi('lupa','Hoja en blanco')}<p class="sub" style="margin:6px 0 12px">Escribir de memoria la pena, si es inconmutable y el comiso. Escribir sin ver las opciones suele fijar mejor el dato que solo reconocerlo.</p><button class="btn rz block" data-act="blank">Empezar</button></div>${mgCard()}${m0}${m.map(([k,t,d,c])=>`<div class="card">${hi(({adapt:'brujula',key:'diana',pen:'balanza',hard:'boina',err:'lupa'})[k],t)}<p class="sub" style="margin:6px 0 12px">${d}</p><button class="${c} block" data-act="start:${k}" ${k==='err'&&!errN?'disabled':''}>Empezar</button></div>`).join('')}
   <div class="sec">Por artículo de la zona roja</div><div class="row">${KEY_ARTS.map(a=>`<button class="btn ghost sm" data-act="art:${a}">Art. ${a} · ${pct(aMas(a))}%</button>`).join('')}</div></div>`;
 }
 function startSession(mode,list,title,extra){
@@ -1724,7 +1744,7 @@ function diagProfile(res){
   const lv={1:[0,0],2:[0,0],3:[0,0]};res.forEach(r=>{const x=byId[r.id];lv[x.l][1]++;if(r.ok)lv[x.l][0]++});
   const rate=a=>a[1]?a[0]/a[1]:null;
   let rec='Básico';const r2=rate(lv[2]),r3=rate(lv[3]);
-  if(r2!==null&&r2>=.7)rec=r3!==null&&r3>=.6?'Examen real':'Medio';
+  if(r2!==null&&r2>=.7)rec=r3!==null&&r3>=.6?'Avanzado':'Medio';
   const cf={s:[0,0],d:[0,0],g:[0,0]};res.forEach(r=>{if(r.conf){cf[r.conf][1]++;if(r.ok)cf[r.conf][0]++}});
   const sure=cf.s[1]>=3&&cf.s[0]/cf.s[1]<.75;
   const ms=res.filter(r=>r.ms).map(r=>r.ms);const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length/1000:0;
@@ -1778,9 +1798,9 @@ function profCard(){
   const sl=rows.slice().sort((a,b)=>b.s-a.s)[0];
   const h=P.hint&&P.hint.n>=4?P.hint:null;
   const tips=[];
-  if(worst.a<.7&&best.k!==worst.k)tips.push(`Punto débil: <b>${nm[worst.k]}</b> (${pct(worst.a)}%). Conviene practicarlo más, está en Practicar → Examen real.`);
+  if(worst.a<.7&&best.k!==worst.k)tips.push(`Punto débil: <b>${nm[worst.k]}</b> (${pct(worst.a)}%). Conviene practicarlo más, está en Practicar → Avanzado.`);
   if(h&&h.ok/h.n<.6)tips.push('Las preguntas con pista siguen fallando. Mejor repasar la lección del tema antes de volver a intentar.');
-  if(sl.s>25)tips.push(`Tarda más en <b>${nm[sl.k]}</b> (${Math.round(sl.s)} s en promedio). En el examen real cuenta el tiempo.`);
+  if(sl.s>25)tips.push(`Tarda más en <b>${nm[sl.k]}</b> (${Math.round(sl.s)} s en promedio). El tiempo también pesa en un examen.`);
   const cf=S.cf||{};const cs=cf.s&&cf.s[1]>=4?cf.s:null;
   if(cs&&cs[0]/cs[1]<.8)tips.push(`Cuando dice "seguro" acierta ${pct(cs[0]/cs[1])}% (${cs[1]} veces). Seguro y equivocado es lo que más baja la nota: conviene releer antes de responder.`);
   if(cf.g&&cf.g[1]>=4&&cf.g[0]/cf.g[1]>=.6)tips.push('Adivinando acierta bastante: sabe más de lo que cree. Confiar un poco más en la primera idea.');
@@ -1922,9 +1942,9 @@ function vProg(){
   <div><div class="sec">Zona roja</div><div class="card flat stack">${KEY_ARTS.map(a=>`<div><div class="row" style="justify-content:space-between"><b>Art. ${a}</b><span class="tag">${pct(aMas(a))}%</span></div><div class="bar rz"><i style="width:${pct(aMas(a))}%"></i></div></div>`).join('')}</div></div>
   <div><div class="sec">Por tema</div><div class="card flat stack">${TOPICS.map(t=>`<div><div class="row" style="justify-content:space-between"><span>${esc(t.n)}</span><span class="tag">${pct(tMas(t.id))}%</span></div><div class="bar"><i style="width:${pct(tMas(t.id))}%"></i></div></div>`).join('')}</div></div>
   <div class="card flat"><h3>Cómo se calcula el dominio</h3><p class="sub" style="margin:6px 0 0">Cada pregunta sube de caja al acertarse y vuelve a la primera al fallarse. El dominio es el avance medio por caja, con doble peso para los artículos de la zona roja.</p></div>
-  ${profCard()}${shopCard()}${logrosCard()}${ajustesCard()}${reportCard()}<div class="card flat"><h3>Nivel de dificultad</h3><p class="sub" style="margin:6px 0 10px">Automático sube solo según los aciertos. Para saltarse la espera, elegir uno fijo.</p><div class="seg lvseg">${[[0,'Automático'],[1,'Básico'],[2,'Medio'],[3,'Examen real']].map(([v,l])=>`<button data-act="lvl:${v}" aria-pressed="${(S.lvl||0)===v}" style="${(S.lvl||0)===v?'border-color:var(--brand);background:var(--brand-soft);color:var(--brand-tx)':''}">${l}</button>`).join('')}</div></div>
+  ${profCard()}${shopCard()}${logrosCard()}${ajustesCard()}${reportCard()}<div class="card flat"><h3>Nivel de dificultad</h3><p class="sub" style="margin:6px 0 10px">Automático sube solo según los aciertos. Para saltarse la espera, elegir uno fijo.</p><div class="seg lvseg">${[[0,'Automático'],[1,'Básico'],[2,'Medio'],[3,'Avanzado']].map(([v,l])=>`<button data-act="lvl:${v}" aria-pressed="${(S.lvl||0)===v}" style="${(S.lvl||0)===v?'border-color:var(--brand);background:var(--brand-soft);color:var(--brand-tx)':''}">${l}</button>`).join('')}</div></div>
   <div class="row"><button class="btn ghost sm" data-act="cft">Confianza: ${S.conf===false?'apagada':S.conf==='all'?'siempre':'solo diagnóstico y simulacro'}</button><button class="btn ghost sm" data-act="snd">Sonido: ${S.snd===false?'apagado':'encendido'}</button><button class="btn ghost sm" data-act="clk" ${S.snd===false?'disabled':''}>Toques de botones: ${S.clk===false?'apagados':'encendidos'}</button><button class="btn ghost sm" data-act="editp">Cambiar ajustes</button><button class="btn ghost sm" data-act="reset">${V.confirm?'Tocar otra vez para borrar todo':'Reiniciar progreso'}</button></div>
-  <p class="sub">Material de estudio elaborado con el Instructivo de Evaluación Primera Licencia de la DIGECAM y el Decreto 15-2009. No es un documento oficial y el examen real puede variar.</p></div>`;
+  <p class="sub">Material informativo y académico, no oficial, elaborado a partir del Instructivo de Evaluación Primera Licencia de la DIGECAM y el Decreto 15-2009. No garantiza resultados.</p><button class="btn ghost sm" data-act="tos">Aviso y términos de uso</button></div>`;
 }
 
 // ===== ACCIONES =====
@@ -1961,6 +1981,9 @@ document.addEventListener('keydown',e=>{
 });
 function act(s){
   const [k,a,b,c]=s.split(':');
+  if(k==='tos'){go('tos',{});return}
+  if(k==='tosck'){V.ck=!V.ck;render();return}
+  if(k==='tosok'){if(!V.ck)return;S.tos={v:1,d:todayStr()};save();go(S.p?'home':(!S.instx&&!isStandalone()&&window.top===window)?'inst':'onb',{});return}
   if(k==='onbdone'){
     const p=V.p;p.name=(document.getElementById('nm')||{}).value.trim()||p.name;p.date=(document.getElementById('dt')||{}).value||p.date;
     S.p={name:p.name,date:p.date,mins:p.mins,style:p.style,retake:p.retake};save();
@@ -2004,7 +2027,7 @@ function act(s){
     else if(a==='key')startSession('key',pick(15,Q.filter(isKey),[]),'Zona roja');
     else if(a==='pen')startSession('pen',pick(15,topicQs('T9'),[]),'Delitos y penas');
     else if(a==='conf'){const ar=new Set();topConf(5).forEach(([k])=>k.split('-').forEach(n=>ar.add(+n)));const L=Q.filter(x=>x.a.some(n=>ar.has(n)));startSession('conf',pick(12,L.length?L:Q,[]),'Confusiones')}
-    else if(a==='hard')startSession('hard',pick(15,Q.filter(x=>x.y==='txt'||x.tr),[]),'Examen real');
+    else if(a==='hard')startSession('hard',pick(15,Q.filter(x=>x.y==='txt'||x.tr),[]),'Avanzado');
     else if(a==='err')startSession('err',shuffle(errorsPool()).slice(0,15),'Errores');
     return;
   }
