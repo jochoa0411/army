@@ -766,7 +766,7 @@ function beep(kind){
   else if(kind==='bugle'){[[392,.14],[523,.14],[659,.14],[784,.5]].forEach(([f,d],i)=>brass(t+[0,.16,.32,.48][i],f,d+.05,.09))}
   else if(kind==='drum'){for(let i=0;i<14;i++)nz(t+i*.055,.06,1800,.7,.07+i*.008);nz(t+.85,.2,1800,.7,.2);tn(t+.85,120,.2,'sine',.2,60)}
   else if(kind==='fire'){nz(t,.9,500,.9,.22,'bandpass',2600);nz(t+.1,.7,900,.7,.1,'highpass');tn(t,180,.5,'sawtooth',.03,420)}
-  else if(kind==='pluck'){tn(t,740,.12,'triangle',.07,520);tn(t,1480,.05,'sine',.02)}
+  else if(kind==='pluck'){const r=.85+Math.random()*.4;tn(t,380*r,.085,'sine',.16,1250*r);tn(t+.012,760*r,.05,'sine',.05,1900*r);nz(t,.03,2800,.9,.05,'highpass')}
   else if(kind==='step'){nz(t,.07,260,1.2,.2,'lowpass');tn(t,90,.07,'sine',.15,55)}
   else if(kind==='salute'){nz(t,.04,3000,1,.18,'highpass');tn(t+.06,784,.12,'square',.04);tn(t+.16,1047,.2,'square',.04)}
   else if(kind==='unlock'){[[784,0],[988,.09],[1175,.18],[1568,.27]].forEach(([f,d])=>tn(t+d,f,.25,'triangle',.1));tn(t+.4,1319,.35,'square',.04)}
