@@ -369,7 +369,10 @@ mc('T2',[],1,'¿Cuál NO es una posición de tiro del entrenamiento preparatorio
 
 // ---- T3 Art. 4 y clases ----
 mc('T3',[4],1,'Art. 4: ¿en cuántas divisiones se clasifican las armas de fuego?',['6','4','5','8'],'Bélicas o de uso exclusivo del Ejército, de fuerzas de seguridad y orden público, de uso y manejo individual, de uso civil, deportivas y de colección o de museo.','Cuéntalas de mayor a menor poder.');
-mu('T3',[4],2,'Marque TODAS las divisiones de armas de fuego que establece el Art. 4:',['De uso civil','Deportivas','De colección o de museo','De uso y manejo individual','De uso comercial','De uso judicial'],[0,1,2,3],'Las dos últimas no existen en el Art. 4.');
+mu('T3',[4],2,'Marque TODAS las divisiones de armas de fuego que establece el Art. 4:',['De uso civil','Deportivas','De colección o de museo','De uso y manejo individual','Bélicas o de uso exclusivo del Ejército','De fuerzas de seguridad y orden público','De uso comercial','De uso judicial'],[0,1,2,3,4,5],'Son 6 divisiones. "De uso comercial" y "De uso judicial" no existen en el Art. 4.');
+tx('T3',[4],2,'Art. 4: escriba en cuántas divisiones se clasifican las armas de fuego:',['6|seis'],'6 divisiones: bélicas, fuerzas de seguridad y orden público, uso y manejo individual, uso civil, deportivas, y colección o museo');
+tp('T3',[4],'Según el Art. 4, las armas de fuego se clasifican en:',['Seis divisiones, desde las bélicas hasta las de colección o de museo','Cuatro divisiones, desde las bélicas hasta las de uso civil','Cinco divisiones, desde las bélicas hasta las deportivas','Ocho divisiones, desde las bélicas hasta las de uso judicial'],'Son 6. No confundir con las 11 clases de armas: las divisiones son solo de armas de fuego.');
+tf('T3',[4],2,'Las 11 clases de armas del Art. 4 y las 6 divisiones de armas de fuego son lo mismo.',false,'Las clases (fuego, blancas, explosivas…) son 11. Las divisiones aplican solo a las de fuego y son 6.');
 mc('T3',[4],2,'Según el Art. 4, ¿cuál de estas NO figura entre las clases de armas?',['Armas de defensa personal','Misiles','Trampas bélicas','Armas experimentales'],'Las 11 clases son: fuego, gases comprimidos, blancas, explosivas, químicas, biológicas, atómicas, misiles, trampas bélicas, experimentales y hechizas o artesanales. Los artículos de defensa están en el Art. 21.');
 mc('T3',[4],1,'Las armas de acción por gases comprimidos se dividen en:',['De aire y de otros gases','Bélicas y civiles','Deportivas y de caza','De émbolo y de pólvora'],'Art. 4.');
 mc('T3',[4],2,'Las armas blancas se dividen en:',['Bélicas o de uso exclusivo del Ejército, de uso civil o de trabajo, y deportivas','Cortas y largas','De uso individual y colectivo','Civiles y deportivas únicamente'],'Art. 4: son las únicas con tres divisiones.');
@@ -844,6 +847,7 @@ function diagSet(){
   const plain=x=>x.y!=='txt'&&!x.tr;
   TOPICS.forEach(t=>{const key=t.arts.some(a=>KEY_ARTS.includes(a));const qs=topicQs(t.id);
     pf(qs,1,x=>x.l===1&&plain(x));pf(qs,key?2:1,x=>x.l>=2&&plain(x))});
+  Q.filter(x=>/cuántas divisiones/.test(x.q)).forEach(add);
   const t9=topicQs('T9');
   pf(t9,2,x=>x.tr);pf(t9,2,x=>x.y==='txt');pf(t9,1,x=>x.y==='multi');pf(t9,1,x=>/multa/i.test(x.q)&&x.y==='mc'&&!x.tr);
   KEY_ARTS.forEach(a=>{const have=out.filter(x=>x.a.includes(a)).length;pf(artQs(a),Math.max(0,3-have),()=>true)});
