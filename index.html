@@ -1148,7 +1148,7 @@ function mgStart(g){
   if(g==='inc'){V=Object.assign(base,{deck:shuffle(MGI()),i:0,left:60,streak:0,best:0});
     timerH=setInterval(()=>{if(V.n!=='mg'||V.end){clearInterval(timerH);return}V.left--;const e=document.getElementById('mgt');if(e){e.textContent=fmt(V.left);e.classList.toggle('low',V.left<=10)}if(V.left<=0){clearInterval(timerH);mgEnd()}},1000)}
   else if(g==='ens'){V=Object.assign(base,{st:0,placed:[],sel:null,ss:null,hint:null,bad:{},msg:'',done:false,total:ARM.reduce((a,w)=>a+w.p.length,0)});render();window.scrollTo(0,0);return}
-  else if(g==='esc'){V=Object.assign(base,{rn:0,rows:escRound(),pk:[],chk:false,ok:false,total:6});render();window.scrollTo(0,0);return}
+  else if(g==='esc'){V=Object.assign(base,{rn:0,rows:escRound(0),pk:[],chk:false,ok:false,total:6});render();window.scrollTo(0,0);return}
   else if(g==='fire'){V=Object.assign(base,{deck:shuffle(MGA()),i:0,lives:3+((S.vx||0)>0?1:0),mx:3+((S.vx||0)>0?1:0),sp:7500,miss:[],busy:false});if((S.vx||0)>0)S.vx--;render();window.scrollTo(0,0);fireNext();return}
   else{V=Object.assign(base,{deck:shuffle(MGA()).slice(0,8),i:0,pick:{},chk:false,total:24});mgOpts()}
   render();window.scrollTo(0,0);
@@ -1291,9 +1291,10 @@ const ARM=[
   ['tornillo de cierre','Tornillo de cierre','<circle cx="296" cy="122" r="9"/>'],
   ['guardamano','Guardamano','<rect x="150" y="134" width="130" height="30" rx="8"/>']]}];
 const pm=r=>{const m=r.p.match(/(\d+) a (\d+)/);return m?+m[2]*100+ +m[1]:0};
-function escRound(){
+function escRound(rn){
+  rn=rn||0;const n=rn<2?3:rn<4?4:5;
   const pool=shuffle(LEY.filter(r=>r.k==='p'&&/^\d+ a \d+ años$/.test(r.p))),rows=[],seen=new Set();
-  pool.forEach(r=>{const k=pm(r);if(rows.length<4&&!seen.has(k)){seen.add(k);rows.push(r)}});
+  pool.forEach(r=>{const k=pm(r);if(rows.length<n&&!seen.has(k)){seen.add(k);rows.push(r)}});
   return rows;
 }
 function mgOpts(){
@@ -1318,12 +1319,19 @@ function vMG(){
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">${left.map(x=>`<button class="btn ${V.sel===x[0]?'':'ghost'} sm" data-act="enc:${x[0]}">${esc(x[1])}</button>`).join('')}</div>
     ${!V.done&&V.sel?'<button class="btn ghost sm" style="margin-top:10px" data-act="enh">Pista (esta pieza no cuenta)</button>':''}${V.done?`<div class="note" style="margin-top:10px">${w.p.map(x=>esc(x[1])).join(' · ')}</div><button class="btn block" style="margin-top:12px" data-act="enn">${V.st+1>=ARM.length?'Ver resultado':'Siguiente arma'}</button>`:''}`;
   }
-  if(V.end&&V.g==='esc')return `<div class="top"><h2>Escalera de penas</h2></div>${guideRow(V.newbest&&V.score>0?ps('ok'):ps('guide'),76,V.newbest&&V.score>0?'Nuevo récord: '+V.score+' de 6 rondas.':V.score+' de 6 rondas. Récord: '+((S.mgb&&S.mgb.esc)||0)+'.')}<div class="card"><p class="sub" style="margin:0 0 12px">Comparar penas entre delitos es lo que más confunde. Los que fallaron quedan en el repaso de mañana.</p><button class="btn block" data-act="mg:esc">Jugar otra vez</button><button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`;
+  if(V.end&&V.g==='esc')return `<div class="top"><h2>Escalera de penas</h2></div>${guideRow(V.newbest&&V.score>0?ps('ok'):ps('guide'),76,V.newbest&&V.score>0?'Nuevo récord: '+V.score+' de '+(V.total||6)+' rondas.':V.score+' de 6 rondas. Récord: '+((S.mgb&&S.mgb.esc)||0)+'.')}<div class="card"><p class="sub" style="margin:0 0 12px">Comparar penas entre delitos es lo que más confunde. Los que fallaron quedan en el repaso de mañana.</p><button class="btn block" data-act="mg:esc">Jugar otra vez</button><button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`;
   if(V.g==='esc'){
-    const ord=V.rows.map((r,i)=>i).sort((a,b)=>pm(V.rows[a])-pm(V.rows[b]));
-    return `<div class="top"><button class="btn ghost sm" data-act="mgx">Salir</button><span class="tag">Ronda ${V.rn+1} de 6</span><span class="tag">${V.score} ✓</span></div>${guideRow(V.chk?(V.ok?ps('ok'):ps('no')):ps('guide'),64,V.chk?(V.ok?'Orden correcto.':'El orden correcto está abajo.'):'Tocar los delitos de la pena más baja a la más alta.')}
-    <div class="stack">${V.rows.map((r,i)=>{const pos=V.pk.indexOf(i);const good=V.chk&&ord[pos]===i;const bad=V.chk&&pos>=0&&ord[pos]!==i;return `<button class="card" data-act="esp:${i}" ${V.chk?'disabled':''} style="text-align:left;width:100%;border-color:${good?'var(--good)':bad?'var(--rz)':pos>=0?'var(--brand)':'var(--line)'}"><span class="row" style="gap:10px;align-items:center"><span class="num" style="min-width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--line);font-weight:800">${pos>=0?pos+1:''}</span><span><b>Art. ${r.a}</b> · ${esc(r.d)}${V.chk?`<br><span class="sub">${esc(r.p)}${r.i?' · inconmutables':''}</span>`:''}</span></span></button>`}).join('')}
-    ${V.chk?`<div class="note ${V.ok?'':'rz'}">Orden correcto: ${ord.map(i=>'Art. '+V.rows[i].a+' ('+esc(V.rows[i].p)+')').join(' → ')}</div><button class="btn block" data-act="esn">${V.rn+1>=6?'Ver resultado':'Siguiente'}</button>`:`<button class="btn ghost sm" data-act="esu" ${V.pk.length?'':'disabled'}>Deshacer</button>`}</div>`;
+    const n=V.rows.length,ord=V.rows.map((r,i)=>i).sort((a,b)=>pm(V.rows[a])-pm(V.rows[b]));
+    const left=V.rows.map((r,i)=>i).filter(i=>!V.pk.includes(i));
+    const lab=(k)=>k===0?'MENOS PRISIÓN':k===n-1?'MÁS PRISIÓN':'';
+    const slot=k=>{const i=V.pk[k];
+      if(i===undefined)return `<div class="row" style="gap:10px;align-items:center;padding:12px;border:2px dashed var(--line);border-radius:14px;min-height:54px"><span style="min-width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--line);font-weight:800">${k+1}</span><span class="sub">${lab(k)||'&nbsp;'}</span></div>`;
+      const r=V.rows[i],good=V.chk&&ord[k]===i,bad=V.chk&&ord[k]!==i,want=ord.indexOf(i)+1;
+      return `<button class="card ${bad?'shk':''}" data-act="esu:${i}" ${V.chk?'disabled':''} style="text-align:left;width:100%;border:2px solid ${good?'var(--good)':bad?'var(--rz)':'var(--brand)'}"><span class="row" style="gap:10px;align-items:center"><span style="min-width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:${good?'var(--good)':bad?'var(--rz)':'var(--brand)'};color:#fff;font-weight:800">${k+1}</span><span style="flex:1"><b>Art. ${r.a}</b> · ${esc(r.d)}${V.chk?`<br><b>${esc(r.p)}</b>${r.i?' · inconmutables':''}${bad?` · <span style="color:var(--rz)">iba en el lugar ${want}</span>`:''}`:''}</span></span></button>`};
+    const ok=V.pk.filter((i,k)=>ord[k]===i).length;
+    return `<div class="top"><button class="btn ghost sm" data-act="mgx">Salir</button><span class="tag">Ronda ${V.rn+1} de ${V.total}</span><span class="tag">${V.score} ✓</span></div>${guideRow(V.chk?(V.ok?ps('ok'):ps('no')):ps('guide'),64,V.chk?(V.ok?'Orden correcto. '+n+' de '+n+'.':ok+' de '+n+' en su lugar. Revisar las rojas.'):'Armar la escalera: primero el delito con menos años de prisión, al final el de más. Tocar uno colocado para quitarlo.')}
+    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>slot(k)).join('')}</div>
+    ${V.chk?`<button class="btn block" style="margin-top:12px" data-act="esn">${V.rn+1>=V.total?'Ver resultado':'Siguiente'}</button>`:`<p class="sub" style="margin:14px 0 6px">Sin colocar:</p><div class="stack" style="gap:8px">${left.map(i=>{const r=V.rows[i];return `<button class="card" data-act="esp:${i}" style="text-align:left;width:100%"><b>Art. ${r.a}</b> · ${esc(r.d)}</button>`}).join('')}</div>`}`;
   }
   if(V.end&&V.g==='fire')return `<div class="top"><h2>Polígono en marcha</h2></div>${guideRow(V.newbest&&V.score>0?ps('ok'):ps('guide'),76,V.newbest&&V.score>0?'Nuevo récord: '+V.score+' blancos.':V.score+' blancos. Récord: '+((S.mgb&&S.mgb.fire)||0)+'.')}<div class="card"><p class="sub" style="margin:0 0 12px">${V.miss.length?'Estos delitos se escaparon o se fallaron:':'Sin fallos esta ronda.'}</p>${V.miss.map(r=>`<p style="margin:0 0 6px"><b>Art. ${r.a}</b> · ${esc(r.d)}: ${esc(r.p)}${r.i?' inconmutables':''}</p>`).join('')}<button class="btn block" style="margin-top:10px" data-act="mg:fire">Jugar otra vez</button><button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`;
   if(V.g==='fire')return `<div class="top"><button class="btn ghost sm" data-act="mgx">Salir</button><span class="tag" id="fl"></span><span class="tag" id="fs">0 ✓</span></div><div class="card" id="fq" style="margin-top:8px"></div><div id="fz" style="position:relative;height:300px;overflow:hidden;border-radius:14px;border:2px solid var(--line);margin-top:10px;background:linear-gradient(var(--surface) 0 62%,var(--brand-soft) 62%)"><div style="position:absolute;left:0;right:0;top:0;height:62%;background:repeating-linear-gradient(90deg,transparent 0 120px,rgba(127,150,127,.16) 120px 122px);animation:gnd2 6s linear infinite"></div><div style="position:absolute;left:0;right:0;top:40%;height:22%;background:linear-gradient(135deg,transparent 48%,rgba(107,181,68,.22) 49%) 0 0/90px 100%;animation:gnd3 3s linear infinite"></div><div id="fbg" style="position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(90deg,transparent 0 38px,var(--line) 38px 40px);opacity:.7;animation:gnd 1.2s linear infinite"></div><div style="position:absolute;left:6px;bottom:8px;z-index:3">${strip('walk','loop',.62)}</div></div><p class="sub" style="margin:8px 0 0">Toca el blanco con la pena correcta para disparar. Si se escapa, pierde una vida.</p>`;
@@ -1830,10 +1838,10 @@ function act(s){
   if(k==='enh'){if(V.g!=='ens'||V.done||!V.sel)return;V.hint=V.sel;V.bad[V.st+V.sel]=1;V.msg='La pieza marcada en el esquema es la de ese nombre.';render();return}
   if(k==='enn'){if(V.st+1>=ARM.length){mgEnd();return}V.st++;V.placed=[];V.sel=null;V.ss=null;V.hint=null;V.msg='';V.done=false;render();window.scrollTo(0,0);return}
   if(k==='esp'){if(V.chk)return;const i=+a;if(V.pk.includes(i))return;V.pk.push(i);beep('pluck');
-    if(V.pk.length===4){const ord=V.rows.map((r,j)=>j).sort((x,y)=>pm(V.rows[x])-pm(V.rows[y]));V.ok=ord.every((v,j)=>v===V.pk[j]);V.chk=true;if(V.ok){V.score++;beep('coin')}else{beep('no');mgFail(V.rows.filter((r,j)=>ord[V.pk.indexOf(j)]!==j).map(r=>r.a))}}
+    if(V.pk.length===V.rows.length){const ord=V.rows.map((r,j)=>j).sort((x,y)=>pm(V.rows[x])-pm(V.rows[y]));V.ok=ord.every((v,j)=>v===V.pk[j]);V.chk=true;if(V.ok){V.score++;beep('coin')}else{beep('no');mgFail(V.rows.filter((r,j)=>ord[V.pk.indexOf(j)]!==j).map(r=>r.a))}}
     render();return}
-  if(k==='esu'){if(V.chk)return;V.pk.pop();render();return}
-  if(k==='esn'){if(V.rn+1>=6){mgEnd();return}V.rn++;V.rows=escRound();V.pk=[];V.chk=false;render();window.scrollTo(0,0);return}
+  if(k==='esu'){if(V.chk)return;if(a!==undefined&&a!=='')V.pk=V.pk.filter(x=>x!==+a);else V.pk.pop();render();return}
+  if(k==='esn'){if(V.rn+1>=V.total){mgEnd();return}V.rn++;V.rows=escRound(V.rn);V.pk=[];V.chk=false;render();window.scrollTo(0,0);return}
   if(k==='mg'){if(S.rd!==todayStr()){gateDato(s);return}mgStart(a);return}
   if(k==='mgx'){clearInterval(timerH);if(V&&V.th)clearTimeout(V.th);if(V)V.end=true;go('prac');return}
   if(k==='mgi'){if(V.fb||V.end)return;const r=V.deck[V.i%V.deck.length],pick=+a,ok=pick===r.i;V.fb={ok,pick};V.done++;if(ok){V.score++;V.streak++;beep('coin')}else{V.streak=0;beep('no');mgFail(r.a)}render();setTimeout(()=>{if(V.n==='mg'&&!V.end){V.fb=null;V.i++;if(V.i%V.deck.length===0)V.deck=shuffle(V.deck);render()}},ok?650:1300);return}
