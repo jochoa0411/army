@@ -1351,21 +1351,20 @@ function mgStart(g){
 }
 function fireNext(){
   if(V.n!=='mg'||V.end||V.g!=='fire')return;
-  const r=V.deck[V.i%V.deck.length],all=MGA();V.cur=r;V.busy=false;
+  const r=V.deck[V.i%V.deck.length],all=MGA();V.cur=r;V.busy=false;V.ammo=3;V.cd=0;
   const ps_=shuffle([...new Set(all.map(x=>x.p).filter(p=>p!==r.p))]).slice(0,3);
   const opts=shuffle([r.p,...ps_]);
   const fq=document.getElementById('fq'),fz=document.getElementById('fz'),fl=document.getElementById('fl'),fs=document.getElementById('fs');
   if(!fq||!fz)return;
-  fl.textContent='♥'.repeat(V.lives)+'♡'.repeat(V.mx-V.lives);fs.textContent=V.score+' ✓';
+  fl.textContent='♥'.repeat(V.lives)+'♡'.repeat(V.mx-V.lives);fs.textContent=V.score+' ✓';fireAmmo();fireAimInit(fz);
   fq.innerHTML=`<span class="chip rz">Art. ${r.a}</span><div class="q" style="margin:8px 0 0">${esc(r.d)}</div><p class="sub" style="margin:4px 0 0">¿Qué pena tiene${r.i?' (inconmutable)':''}?</p>`;
   fz.querySelectorAll('.tg,.sh,.fx').forEach(e=>e.remove());const _q=fz.querySelector('.strip');if(_q)_q.classList.add('loop');
   const dur=Math.max(3800,V.sp-V.score*180);
   opts.forEach((o,k)=>{
     const t=document.createElement('button');t.className='tg';t.textContent=o;t.dataset.ok=o===r.p?'1':'0';
-    t.style.cssText=`position:absolute;top:${10+k*50}px;left:100%;width:118px;height:42px;white-space:nowrap;padding:0 4px;border-radius:10px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;z-index:2;transition:transform ${dur+k*350}ms linear;will-change:transform`;
+    t.style.cssText=`position:absolute;top:${10+k*50}px;left:100%;width:118px;height:42px;white-space:nowrap;padding:0 4px;border-radius:10px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;z-index:2;pointer-events:none;transition:transform ${dur+k*350}ms linear;will-change:transform`;
     fz.appendChild(t);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transform=`translateX(-${fz.clientWidth+130}px)`}));
-    t.addEventListener('click',()=>fireShot(t));
   });
   clearTimeout(V.th);
   V.th=setTimeout(()=>{if(V.n!=='mg'||V.end||V.busy)return;V.busy=true;fireLose(r)},dur+1400+350*3);
@@ -1398,6 +1397,37 @@ function fireLose(r,fromShot){
   const fl=document.getElementById('fl');if(fl)fl.textContent='♥'.repeat(Math.max(0,V.lives))+'♡'.repeat(V.mx-Math.max(0,V.lives));
   if(V.lives<=0){clearTimeout(V.th);setTimeout(mgEnd,900);return}
   V.i++;setTimeout(fireNext,1100);
+}
+
+function fireAmmo(){const e=document.getElementById('fa');if(e)e.textContent='●'.repeat(Math.max(0,V.ammo))+'○'.repeat(Math.max(0,3-V.ammo))}
+function fireAimInit(fz){
+  if(fz._aim)return;fz._aim=1;
+  let xh=null,last=null;
+  const pos=e=>{const r=fz.getBoundingClientRect();return{x:Math.max(0,Math.min(r.width,e.clientX-r.left)),y:Math.max(0,Math.min(r.height-4,e.clientY-r.top))}};
+  const show=p=>{last=p;if(!xh){xh=document.createElement('div');xh.id='xh';xh.style.cssText='position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid #e5484d;border-radius:50%;z-index:8;pointer-events:none;background:linear-gradient(#e5484d,#e5484d) 50% 0/2px 100% no-repeat,linear-gradient(#e5484d,#e5484d) 0 50%/100% 2px no-repeat;box-shadow:0 0 0 2px rgba(255,255,255,.6)';fz.appendChild(xh)}
+    xh.style.left=p.x+'px';xh.style.top=p.y+'px';
+    const tg=fireHit(p.x,p.y);xh.style.borderColor=tg?'#ffd23f':'#e5484d'};
+  fz.addEventListener('pointermove',e=>{if(V.n==='mg'&&V.g==='fire'&&!V.end)show(pos(e))});
+  fz.addEventListener('pointerdown',e=>{if(V.n!=='mg'||V.g!=='fire'||V.end)return;try{fz.setPointerCapture(e.pointerId)}catch(_){}show(pos(e))});
+  fz.addEventListener('pointerup',e=>{if(V.n!=='mg'||V.g!=='fire'||V.end)return;const p=pos(e);show(p);fireAt(p.x,p.y)});
+}
+function fireHit(px,py){
+  const fz=document.getElementById('fz');if(!fz)return null;const zr=fz.getBoundingClientRect();let best=null,bd=1e9;
+  fz.querySelectorAll('.tg').forEach(t=>{if(t.style.opacity==='0')return;const r=t.getBoundingClientRect(),l=r.left-zr.left,tp=r.top-zr.top;
+    if(px>=l-12&&px<=l+r.width+12&&py>=tp-8&&py<=tp+r.height+8){const d=Math.hypot(px-(l+r.width/2),py-(tp+r.height/2));if(d<bd){bd=d;best=t}}});
+  return best;
+}
+function fireAt(px,py){
+  if(V.busy||V.end)return;const now=Date.now();if(now<V.cd)return;V.cd=now+220;
+  const t=fireHit(px,py);
+  if(t){fireShot(t);return}
+  const fz=document.getElementById('fz'),zr=fz.getBoundingClientRect();const x0=64,y0=zr.height-58;
+  const ang=Math.atan2(py-y0,px-x0),len=Math.hypot(px-x0,py-y0);
+  const bl=fxEl(fz,`left:${x0}px;top:${y0}px;width:22px;height:5px;border-radius:3px;background:linear-gradient(90deg,rgba(255,210,63,0),#ffd23f);box-shadow:0 0 8px #ffd23f;z-index:6;transform-origin:0 50%`);
+  bl.animate([{transform:`translate(0,0) rotate(${ang}rad)`},{transform:`translate(${px-x0}px,${py-y0}px) rotate(${ang}rad)`}],{duration:Math.max(90,len/3.2),easing:'linear',fill:'forwards'});
+  setTimeout(()=>bl.remove(),Math.max(90,len/3.2));
+  beep('drum');fxVib(15);V.ammo--;fireAmmo();fxText(fz,Math.max(4,px-26),py-8,'Al aire','#8a8f98');
+  if(V.ammo<=0){V.busy=true;clearTimeout(V.th);setTimeout(()=>{if(V.n==='mg'&&!V.end)fireLose(V.cur,true)},400)}
 }
 function fireShot(t){
   if(V.busy||V.end)return;V.busy=true;clearTimeout(V.th);
@@ -1538,7 +1568,7 @@ function vMG(){
     ${V.chk?`<button class="btn block" style="margin-top:12px" data-act="esn">${V.rn+1>=V.total?'Ver resultado':'Siguiente'}</button>`:`<p class="sub" style="margin:14px 0 6px">Sin colocar:</p><div class="stack" style="gap:8px">${left.map(i=>{const r=V.rows[i];return `<button class="card" data-act="esp:${i}" style="text-align:left;width:100%"><b>Art. ${r.a}</b> · ${esc(r.d)}</button>`}).join('')}</div>`}`;
   }
   if(V.end&&V.g==='fire')return `<div class="top"><h2>Polígono en marcha</h2></div>${guideRow(V.newbest&&V.score>0?ps('ok'):ps('guide'),76,V.newbest&&V.score>0?'Nuevo récord: '+V.score+' blancos.':V.score+' blancos. Récord: '+((S.mgb&&S.mgb.fire)||0)+'.')}<div class="card"><p class="sub" style="margin:0 0 12px">${V.miss.length?'Estos delitos se escaparon o se fallaron:':'Sin fallos esta ronda.'}</p>${V.miss.map(r=>`<p style="margin:0 0 6px"><b>Art. ${r.a}</b> · ${esc(r.d)}: ${esc(r.p)}${r.i?' inconmutables':''}</p>`).join('')}<button class="btn block" style="margin-top:10px" data-act="mg:fire">Jugar otra vez</button><button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`;
-  if(V.g==='fire')return `<div class="top"><button class="btn ghost sm" data-act="mgx">Salir</button><span class="tag" id="fl"></span><span class="tag" id="fs">0 ✓</span></div><div class="card" id="fq" style="margin-top:8px"></div><div id="fz" style="position:relative;height:300px;overflow:hidden;border-radius:14px;border:2px solid var(--line);margin-top:10px;background:linear-gradient(var(--surface) 0 62%,var(--brand-soft) 62%)"><div style="position:absolute;left:0;right:0;top:0;height:62%;background:repeating-linear-gradient(90deg,transparent 0 120px,rgba(127,150,127,.16) 120px 122px);animation:gnd2 6s linear infinite"></div><div style="position:absolute;left:0;right:0;top:40%;height:22%;background:linear-gradient(135deg,transparent 48%,rgba(107,181,68,.22) 49%) 0 0/90px 100%;animation:gnd3 3s linear infinite"></div><div id="fbg" style="position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(90deg,transparent 0 38px,var(--line) 38px 40px);opacity:.7;animation:gnd 1.2s linear infinite"></div><div style="position:absolute;left:6px;bottom:8px;z-index:3">${strip('walk','loop',.62)}</div></div><p class="sub" style="margin:8px 0 0">Toca el blanco con la pena correcta para disparar. Si se escapa, pierde una vida.</p>`;
+  if(V.g==='fire')return `<div class="top"><button class="btn ghost sm" data-act="mgx">Salir</button><span class="tag" id="fl"></span><span class="tag" id="fa"></span><span class="tag" id="fs">0 ✓</span></div><div class="card" id="fq" style="margin-top:8px"></div><div id="fz" style="touch-action:none;cursor:crosshair;user-select:none;position:relative;height:300px;overflow:hidden;border-radius:14px;border:2px solid var(--line);margin-top:10px;background:linear-gradient(var(--surface) 0 62%,var(--brand-soft) 62%)"><div style="position:absolute;left:0;right:0;top:0;height:62%;background:repeating-linear-gradient(90deg,transparent 0 120px,rgba(127,150,127,.16) 120px 122px);animation:gnd2 6s linear infinite"></div><div style="position:absolute;left:0;right:0;top:40%;height:22%;background:linear-gradient(135deg,transparent 48%,rgba(107,181,68,.22) 49%) 0 0/90px 100%;animation:gnd3 3s linear infinite"></div><div id="fbg" style="position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(90deg,transparent 0 38px,var(--line) 38px 40px);opacity:.7;animation:gnd 1.2s linear infinite"></div><div style="position:absolute;left:6px;bottom:8px;z-index:3">${strip('walk','loop',.62)}</div></div><p class="sub" style="margin:8px 0 0">Apuntar con el dedo y soltar para disparar. Tres balas por pregunta: una al aire gasta munición, y sin balas o con el blanco fuera, se pierde una vida.</p>`;
   if(V.end){const inc=V.g==='inc';return `<div class="top"><h2>${inc?'Conmutable o inconmutable':'Arma la pena'}</h2></div>${guideRow(V.newbest&&V.score>0?ps('ok'):ps('guide'),76,V.newbest&&V.score>0?'Nuevo récord: '+V.score+(inc?' aciertos.':' de '+V.total+' piezas.'):inc?V.score+' aciertos en un minuto. Récord: '+S.mgb.inc+'.':V.score+' de '+V.total+' piezas. Récord: '+S.mgb.arm+'.')}<div class="card"><p class="sub" style="margin:0 0 12px">${inc?'La tabla marca lo que el instructivo dice. "No lo dice" no significa que sea conmutable: significa que el texto no usa esa palabra.':'Las piezas fallidas son las que conviene repasar en Penas y multas.'}</p><button class="btn block" data-act="mg:${V.g}">Jugar otra vez</button>${inc?'<button class="btn ghost block" style="margin-top:8px" data-act="incintro">Ver cómo se juega</button>':''}<button class="btn ghost block" style="margin-top:8px" data-act="mgx">Volver a Practicar</button></div>`}
   if(V.g==='inc'&&V.intro!=null){
     const st=V.intro,dm=[LEY.find(x=>x.a===112&&x.k==='p'),LEY.find(x=>x.a===127&&x.k==='p')],r=dm[st],t=V.itry;
