@@ -1168,11 +1168,17 @@ function vLesson(){
 function vCards(){
   const t=T[V.id];
   if(!V.list){V.list=topicQs(t.id).sort((a,b)=>(stat(a.id).box||0)-(stat(b.id).box||0)).slice(0,20);V.i=0;V.flip=false}
-  if(V.i>=V.list.length)return `<div class="top"><button class="btn ghost sm" data-act="topic:${t.id}">← ${esc(t.n)}</button></div><div class="card empty">${mas('joy',110,'jump')}<h2>Tarjetas completas</h2><p>Las marcadas como “Repasar” vuelven a aparecer pronto en la práctica.</p><button class="btn" data-act="ptopic:${t.id}">Practicar este tema</button></div>`;
+  if(V.i>=V.list.length)return `<div class="top"><button class="btn ghost sm" data-act="topic:${t.id}">← ${esc(t.n)}</button></div><div class="card empty">${mas('joy',110,'jump')}<h2>Tarjetas completas</h2><p>Las marcadas como “Me faltó” vuelven a aparecer pronto en la práctica.</p><button class="btn" data-act="ptopic:${t.id}">Practicar este tema</button></div>`;
   const x=V.list[V.i];
   return `<div class="top"><button class="btn ghost sm" data-act="topic:${t.id}">← ${esc(t.n)}</button><span class="tag">${V.i+1} de ${V.list.length}</span></div>
-  <button class="flip" data-act="flip"><span class="lbl">${V.flip?'Respuesta':'Pregunta'} · ${artLabel(x)}</span>${V.flip?`<div><b>${esc(answerText(x))}</b><p class="sub" style="margin:10px 0 0">${esc(x.w)}</p></div>`:`<div class="q" style="margin:0">${esc(x.q)}</div><p class="sub" style="margin:10px 0 0">Tocar para ver la respuesta</p>`}</button>
-  ${V.flip?`<div class="row" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-act="cardr:0">Repasar</button><button class="btn" style="flex:1" data-act="cardr:1">La sabía</button></div>`:''}`;
+  ${V.flip?`<div class="flip" style="min-height:0"><span class="lbl">Pregunta · ${artLabel(x)}</span><div class="q" style="margin:0 0 14px">${esc(x.q)}</div>
+  <span class="lbl">Tu respuesta</span><p style="margin:0 0 14px">${V.ua?esc(V.ua):'<i>En blanco</i>'}</p>
+  <span class="lbl">Correcta</span><div><b>${esc(answerText(x))}</b><p class="sub" style="margin:10px 0 0">${esc(x.w)}</p></div></div>
+  <p class="sub" style="margin:12px 0 6px">Compará las dos. ${V.ua?'Si dice lo mismo, marcala como tenida.':'Sin respuesta escrita no cuenta como sabida.'}</p>
+  <div class="row"><button class="btn ghost" style="flex:1" data-act="cardr:0">Me faltó</button>${V.ua?`<button class="btn" style="flex:1" data-act="cardr:1">La tenía</button>`:''}</div>`
+  :`<div class="flip" style="min-height:0"><span class="lbl">Pregunta · ${artLabel(x)}</span><div class="q" style="margin:0 0 14px">${esc(x.q)}</div>
+  <textarea id="fa" rows="3" placeholder="Escribí tu respuesta antes de ver la correcta" style="width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:12px"></textarea></div>
+  <button class="btn" style="width:100%;margin-top:12px" data-act="flip">Ver respuesta</button>`}`;
 }
 function answerText(x){if(x.y==='txt')return x.ans;if(x.y==='tf')return x.c?'Verdadero':'Falso';if(x.y==='multi')return x.c.map(i=>x.o[i]).join(' · ');return x.o[0]}
 const artLabel=x=>x.a.length?'Art. '+x.a.join(', '):'Instructivo';
@@ -2003,11 +2009,11 @@ function act(s){
   if(k==='lessonfrom'){V={n:'lesson',id:a,i:+b,back:true};render();window.scrollTo(0,0);return}
   if(k==='backq'){V={n:R&&R.sim?'simrun':'run'};render();return}
   if(k==='cards'){go('cards',{id:a});return}
-  if(k==='flip'){V.flip=!V.flip;render();return}
+  if(k==='flip'){const fa=document.getElementById('fa');V.ua=fa?fa.value.trim():V.ua;V.flip=!V.flip;render();return}
   if(k==='cardr'){
     const x=V.list[V.i];const st=S.q[x.id]||(S.q[x.id]={box:0,seen:0,right:0,last:null});
     if(a==='1'){st.box=Math.min(5,Math.max(1,(st.box||0)+1));st.last=1}else{st.box=1;st.last=0}
-    st.seen++;if(a==='1')st.right++;save();V.i++;V.flip=false;render();return;
+    st.seen++;if(a==='1')st.right++;save();V.i++;V.flip=false;V.ua='';render();return;
   }
   if(k==='hint'){
     const x=byId[R.list[R.i]],c=R.cur;c.hint=true;{const ti=document.getElementById('ta');if(ti)c.val=ti.value}
