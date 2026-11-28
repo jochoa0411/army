@@ -926,6 +926,8 @@ function plan(){
   const steps=[];
   const err=errorsPool();
   if(err.length>=3)steps.push({id:'err',t:'Repaso de errores',d:Math.min(5,err.length)+' preguntas que fallaron antes',act:'plan:err'});
+  const mgr=Object.entries(S.mgf||{}).filter(([a,d])=>d<todayStr()).map(([a])=>+a);
+  if(mgr.length)steps.splice(err.length>=3?1:0,0,{id:'mgr',t:'Repaso de los juegos',d:'Art. '+mgr.slice(0,4).join(', ')+': lo que falló jugando, ahora en preguntas',act:'plan:mgr'});
   const wk=[...KEY_ARTS].sort((a,b)=>aMas(a)-aMas(b))[0];
   steps.push({id:'rz',t:'Zona roja: Art. '+wk,d:'Lección corta y 5 preguntas del artículo con menor dominio ('+pct(aMas(wk))+'%)',act:'plan:rz:'+wk});
   if(topConf(3).length)steps.push({id:'conf',t:'Confusiones frecuentes',d:'Artículos que suele mezclar entre sí',act:'plan:conf'});
@@ -1134,8 +1136,9 @@ function fxText(fz,x,y,txt,col){
 }
 function fxShake(fz){fz.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],{duration:320})}
 function fxVib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+const mgFail=a=>{S.mgf=S.mgf||{};(Array.isArray(a)?a:[a]).forEach(x=>{S.mgf[x]=todayStr()})};
 function fireLose(r,fromShot){
-  V.lives--;V.streak=0;beep('no');if(!V.miss.some(m=>m.a===r.a))V.miss.push(r);
+  mgFail(r.a);V.lives--;V.streak=0;beep('no');if(!V.miss.some(m=>m.a===r.a))V.miss.push(r);
   const fz=document.getElementById('fz'),fq=document.getElementById('fq');
   if(fz){fxShake(fz);const f=fxEl(fz,'inset:0;background:rgba(229,72,77,.28);z-index:5;transition:opacity 420ms');requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.opacity='0'}));setTimeout(()=>f.remove(),480)}
   if(fq)fq.insertAdjacentHTML('beforeend',`<p style="margin:8px 0 0;font-weight:700;color:var(--rz)">Era: ${esc(r.p)}${r.i?' · inconmutables':''}</p>`);
@@ -1389,6 +1392,7 @@ function vSum(){
   ${V.mode==='diag'?patrolMap(res):''}${V.mode==='diag'?diagProfile(res):''}
   ${V.mode==='diag'&&weak.length?`<div class="card"><h3>Por dónde empezar</h3><p class="sub" style="margin:6px 0 10px">Temas con menor resultado en el diagnóstico:</p>${weak.map(([t,v])=>`<button class="trow" style="margin-bottom:8px;box-shadow:none" data-act="topic:${t}">${tile(t)}<span class="tx"><b>${esc(T[t].n)}</b><span>${v[0]} de ${v[1]} correctas</span></span></button>`).join('')}</div>`:''}
   ${wrong.length?`<div class="card"><h3>Para repasar (${wrong.length})</h3>${wrong.map(r=>{const x=byId[r.id];return `<div class="wrongi"><span class="chip ${isKey(x)?'rz':''}">${artLabel(x)}</span><p style="margin:8px 0 4px;font-weight:600">${esc(x.q)}</p><p style="margin:0" class="sub"><b>Respuesta:</b> ${esc(answerText(x))}. ${esc(x.w)}</p></div>`}).join('')}</div>`:'<div class="card empty">Sin errores. Resultado limpio.</div>'}
+  ${V.mode!=='diag'&&!V.sim?`<div class="card" style="border-color:var(--brand)">${hi('diana','Ronda de juego')}<p class="sub" style="margin:6px 0 10px">Dos minutos de juego para fijar lo que acaba de repasar.</p><div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="mg:fire">Polígono en marcha</button><button class="btn ghost" style="flex:1" data-act="mg:inc">Inconmutable</button></div></div>`:''}
   <div class="row"><button class="btn" style="flex:1" data-act="${V.sim?'sim':'start:adapt'}">${V.sim?'Otro simulacro':'Otra ronda'}</button><button class="btn ghost" style="flex:1" data-go="home">Ir a Hoy</button></div></div>`;
 }
 function vSim(){
@@ -1510,6 +1514,7 @@ function act(s){
       if(readFirst){V={n:'lesson',id:tid,i:li,then:'planrz:'+art};render();window.scrollTo(0,0)}
       else startSession('art',pick(5,artQs(art),[]),'Art. '+art,{stepId:'rz'});
     }
+    else if(a==='mgr'){const ar=Object.entries(S.mgf||{}).filter(([x,d])=>d<todayStr()).map(([x])=>+x);const L=Q.filter(x=>x.a.some(n=>ar.includes(n)));ar.forEach(x=>{delete S.mgf[x]});save();startSession('art',pick(6,L.length?L:Q,[]),'Repaso de juegos',{stepId:'mgr'})}
     else if(a==='mix'){startSession('adapt',pick(+b,Q,[]),'Adaptativa',{stepId:'mix'})}
     else if(a==='conf'){const ar=new Set();topConf(5).forEach(([k])=>k.split('-').forEach(n=>ar.add(+n)));const L=Q.filter(x=>x.a.some(n=>ar.has(n)));startSession('conf',pick(8,L.length?L:Q,[]),'Confusiones',{stepId:'conf'})}
     else if(a==='simd'){startSession('sim',simSet(30),'Simulacro',{secs:1800,left:1800,stepId:'simd'})}
@@ -1541,9 +1546,9 @@ function act(s){
   if(k==='mission'){startMission();return}
   if(k==='mg'){mgStart(a);return}
   if(k==='mgx'){clearInterval(timerH);if(V&&V.th)clearTimeout(V.th);if(V)V.end=true;go('prac');return}
-  if(k==='mgi'){if(V.fb||V.end)return;const r=V.deck[V.i%V.deck.length],pick=+a,ok=pick===r.i;V.fb={ok,pick};V.done++;if(ok){V.score++;V.streak++;beep('coin')}else{V.streak=0;beep('no')}render();setTimeout(()=>{if(V.n==='mg'&&!V.end){V.fb=null;V.i++;if(V.i%V.deck.length===0)V.deck=shuffle(V.deck);render()}},ok?650:1300);return}
+  if(k==='mgi'){if(V.fb||V.end)return;const r=V.deck[V.i%V.deck.length],pick=+a,ok=pick===r.i;V.fb={ok,pick};V.done++;if(ok){V.score++;V.streak++;beep('coin')}else{V.streak=0;beep('no');mgFail(r.a)}render();setTimeout(()=>{if(V.n==='mg'&&!V.end){V.fb=null;V.i++;if(V.i%V.deck.length===0)V.deck=shuffle(V.deck);render()}},ok?650:1300);return}
   if(k==='mgp'){V.pick[a]=s.slice(5+a.length);render();return}
-  if(k==='mgc'){const r=V.deck[V.i],p=V.pick;let n=0;if(p.y===r.p)n++;if(p.i===String(r.i))n++;if(p.c===r.c)n++;V.last=n;V.score+=n;V.chk=true;beep(n===3?'coin':n>=2?'ok':'no');render();return}
+  if(k==='mgc'){const r=V.deck[V.i],p=V.pick;let n=0;if(p.y===r.p)n++;if(p.i===String(r.i))n++;if(p.c===r.c)n++;V.last=n;V.score+=n;V.chk=true;if(n<3)mgFail(r.a);beep(n===3?'coin':n>=2?'ok':'no');render();return}
   if(k==='mgn'){if(V.i+1>=V.deck.length){mgEnd();return}V.i++;mgOpts();render();window.scrollTo(0,0);return}
   if(k==='pgo'){V={n:'run'};render();window.scrollTo(0,0);return}
   if(k==='quit'){clearInterval(timerH);if(R&&R.mode==='diag'){save();R=null;go('home')}else if(R&&R.res.length>=3){finish()}else{R=null;go('home')}return}
