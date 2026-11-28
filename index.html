@@ -758,7 +758,7 @@ function tn(t,f,d,type,v,f2){const o=AC.createOscillator(),g=AC.createGain();o.t
 function nz(t,d,fr,q,v,type,f2){const s=AC.createBufferSource();s.buffer=noiseBuf();const fl=AC.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(fr,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q||1;const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+d+.03)}
 function brass(t,f,d,v){const o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(500,t);fl.frequency.linearRampToValueAtTime(2400,t+.06);fl.frequency.linearRampToValueAtTime(1200,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.1,t+.03);g.gain.setValueAtTime(v||.1,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03)}
 function beep(kind){
-  try{if(S.snd===false)return;actx();const t=AC.currentTime;
+  try{if(S.snd===false||(kind==='pluck'&&S.clk===false))return;actx();const t=AC.currentTime;
   if(kind==='ok'){tn(t,988,.07,'square',.05);tn(t+.07,1319,.22,'square',.05)}
   else if(kind==='no'){tn(t,220,.18,'triangle',.12);tn(t+.16,165,.22,'triangle',.12)}
   else if(kind==='coin'){tn(t,988,.08,'square',.05);tn(t+.08,1319,.3,'square',.05)}
@@ -766,6 +766,7 @@ function beep(kind){
   else if(kind==='bugle'){[[392,.14],[523,.14],[659,.14],[784,.5]].forEach(([f,d],i)=>brass(t+[0,.16,.32,.48][i],f,d+.05,.09))}
   else if(kind==='drum'){for(let i=0;i<14;i++)nz(t+i*.055,.06,1800,.7,.07+i*.008);nz(t+.85,.2,1800,.7,.2);tn(t+.85,120,.2,'sine',.2,60)}
   else if(kind==='fire'){nz(t,.9,500,.9,.22,'bandpass',2600);nz(t+.1,.7,900,.7,.1,'highpass');tn(t,180,.5,'sawtooth',.03,420)}
+  else if(kind==='pluck'){tn(t,740,.12,'triangle',.07,520);tn(t,1480,.05,'sine',.02)}
   else if(kind==='step'){nz(t,.07,260,1.2,.2,'lowpass');tn(t,90,.07,'sine',.15,55)}
   else if(kind==='salute'){nz(t,.04,3000,1,.18,'highpass');tn(t+.06,784,.12,'square',.04);tn(t+.16,1047,.2,'square',.04)}
   else if(kind==='unlock'){[[784,0],[988,.09],[1175,.18],[1568,.27]].forEach(([f,d])=>tn(t+d,f,.25,'triangle',.1));tn(t+.4,1319,.35,'square',.04)}
@@ -1238,13 +1239,14 @@ function vProg(){
   <div><div class="sec">Por tema</div><div class="card flat stack">${TOPICS.map(t=>`<div><div class="row" style="justify-content:space-between"><span>${esc(t.n)}</span><span class="tag">${pct(tMas(t.id))}%</span></div><div class="bar"><i style="width:${pct(tMas(t.id))}%"></i></div></div>`).join('')}</div></div>
   <div class="card flat"><h3>Cómo se calcula el dominio</h3><p class="sub" style="margin:6px 0 0">Cada pregunta sube de caja al acertarse y vuelve a la primera al fallarse. El dominio es el avance medio por caja, con doble peso para los artículos de la zona roja.</p></div>
   ${profCard()}${logrosCard()}<div class="card flat"><h3>Nivel de dificultad</h3><p class="sub" style="margin:6px 0 10px">Automático sube solo según los aciertos. Para saltarse la espera, elegir uno fijo.</p><div class="seg lvseg">${[[0,'Automático'],[1,'Básico'],[2,'Medio'],[3,'Examen real']].map(([v,l])=>`<button data-act="lvl:${v}" aria-pressed="${(S.lvl||0)===v}" style="${(S.lvl||0)===v?'border-color:var(--brand);background:var(--brand-soft);color:var(--brand-tx)':''}">${l}</button>`).join('')}</div></div>
-  <div class="row"><button class="btn ghost sm" data-act="cft">Confianza: ${S.conf===false?'apagada':S.conf==='all'?'siempre':'solo diagnóstico y simulacro'}</button><button class="btn ghost sm" data-act="snd">Sonido: ${S.snd===false?'apagado':'encendido'}</button><button class="btn ghost sm" data-act="editp">Cambiar ajustes</button><button class="btn ghost sm" data-act="reset">${V.confirm?'Tocar otra vez para borrar todo':'Reiniciar progreso'}</button></div>
+  <div class="row"><button class="btn ghost sm" data-act="cft">Confianza: ${S.conf===false?'apagada':S.conf==='all'?'siempre':'solo diagnóstico y simulacro'}</button><button class="btn ghost sm" data-act="snd">Sonido: ${S.snd===false?'apagado':'encendido'}</button><button class="btn ghost sm" data-act="clk" ${S.snd===false?'disabled':''}>Toques de botones: ${S.clk===false?'apagados':'encendidos'}</button><button class="btn ghost sm" data-act="editp">Cambiar ajustes</button><button class="btn ghost sm" data-act="reset">${V.confirm?'Tocar otra vez para borrar todo':'Reiniciar progreso'}</button></div>
   <p class="sub">Material de estudio elaborado con el Instructivo de Evaluación Primera Licencia de la DIGECAM y el Decreto 15-2009. No es un documento oficial y el examen real puede variar.</p></div>`;
 }
 
 // ===== ACCIONES =====
 function markStep(id){const ds=dayState();if(!ds.done.includes(id))ds.done.push(id)}
 document.addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('button,[data-go],[data-act],[data-opt],.opt,.trow,.nav a')&&!e.target.closest('[data-opt]'))beep('pluck');
   const g=e.target.closest('[data-go]');if(g){if(R&&R.sim&&!confirm_quit()){return}go(g.dataset.go);return}
   const o=e.target.closest('[data-opt]');
   if(o&&R&&R.cur&&!R.cur.done){
@@ -1293,6 +1295,7 @@ function act(s){
   if(k==='cft'){S.conf=(S.conf===false)?'auto':(S.conf==='all')?false:'all';save();render();return}
   if(k==='lvl'){S.lvl=+a;save();render();return}
   if(k==='snd'){S.snd=S.snd===false;save();render();return}
+  if(k==='clk'){S.clk=S.clk===false;save();render();if(S.clk!==false)beep('pluck');return}
   if(k==='editp'){V={n:'onb',p:Object.assign({},S.p||{name:'',date:'',mins:20,style:'mix',retake:false})};render();return}
   if(k==='diag'){const g=S.dg;if(g&&g.i<g.list.length&&g.list.every(id=>byId[id])){startSession('diag',g.list.map(id=>byId[id]),'Diagnóstico',{i:g.i,res:g.res.slice()});return}S.dg=null;startSession('diag',diagSet(),'Diagnóstico');return}
   if(k==='start'){
