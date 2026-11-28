@@ -999,7 +999,7 @@ function nav(){
   return `<nav class="nav" aria-label="Secciones"><div class="in">${it.map(([k,l,i])=>`<button data-go="${k}" ${cur===k?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></button>`).join('')}</div></nav>`;
 }
 function render(){
-  const f={onb:vOnb,home:vHome,topics:vTopics,topic:vTopic,lesson:vLesson,cards:vCards,prac:vPrac,run:vRun,sum:vSum,sim:vSim,simrun:vRun,patrol:vPatrol,dato:vDato,inst:vInst,mg:vMG,prog:vProg,ley:vLey,paper:vPaper,pgrade:vPGrade}[V.n]||vHome;
+  const f={onb:vOnb,home:vHome,topics:vTopics,topic:vTopic,lesson:vLesson,cards:vCards,prac:vPrac,run:vRun,sum:vSum,sim:vSim,simrun:vRun,patrol:vPatrol,dato:vDato,inst:vInst,mg:vMG,blank:vBlank,prog:vProg,ley:vLey,paper:vPaper,pgrade:vPGrade}[V.n]||vHome;
   const hideNav=V.n==='onb'||V.n==='inst';
   $app.innerHTML=`<div class="wrap">${f()}</div>${hideNav?'':nav()}`;
   if(V.n==='simrun')startTimer();
@@ -1482,7 +1482,7 @@ function mgOpts(){
 function mgEnd(){
   if(V.end)return;V.end=true;clearInterval(timerH);
   S.mgb=S.mgb||{};const b=S.mgb[V.g]||0;V.newbest=V.score>b;if(V.newbest)S.mgb[V.g]=V.score;
-  S.mgn=(S.mgn||0)+1;S.xp=(S.xp||0)+Math.round(V.score*(V.g==='inc'?1:1));checkAch();save();
+  S.mgn=(S.mgn||0)+1;{const t=todayStr();if(!S.mgx||S.mgx.d!==t)S.mgx={d:t,n:0};V.xpg=Math.max(0,Math.min(Math.round(V.score),60-S.mgx.n));S.mgx.n+=V.xpg;S.xp=(S.xp||0)+V.xpg}checkAch();save();
   if(V.newbest&&V.score>0){beep('bugle')}else beep('win');render();window.scrollTo(0,0);
 }
 function vMG(){
@@ -1542,6 +1542,29 @@ function vMG(){
   ${grp('y','Años de prisión',V.oy.map(t=>({v:t,t,ok:t===r.p})))}${grp('i','Conmutable o no',[{v:'1',t:'Inconmutable',ok:r.i===1},{v:'0',t:'El texto no lo dice',ok:r.i===0}])}${grp('c','Comiso de',V.oc.map(t=>({v:t,t,ok:t===r.c})))}
   ${c?`<button class="btn block" data-act="mgn">${V.i+1>=V.deck.length?'Ver resultado':'Siguiente delito'}</button>`:`<button class="btn block" data-act="mgc" ${ready?'':'disabled'}>Comprobar</button>`}</div>`;
 }
+
+const nrm=t=>(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const nums=t=>(String(t).match(/\d+/g)||[]).map(Number);
+function blankStart(){
+  const pool=shuffle(LEY.filter(r=>r.k==='p'&&/\d/.test(r.p)&&r.p.indexOf('·')<0)).sort((a,b)=>(OFICIAL.includes(b.a)?1:0)-(OFICIAL.includes(a.a)?1:0)+(Math.random()-.5)*.8).slice(0,6);
+  go('blank',{list:pool,i:0,ph:'w',txt:'',pts:[],sc:0,tot:0});
+}
+function blankPts(r,t){
+  const n=nrm(t),have=nums(t),need=nums(r.p),P=[];
+  P.push({l:'Pena: '+r.p,ok:need.length>0&&need.every(x=>have.includes(x))});
+  if(r.i===1)P.push({l:'Inconmutable',ok:/inconmutab/.test(n)&&!/no (es )?inconmutab/.test(n)});
+  if(r.c){const w=nrm(r.c).split(/[ ,]+/).find(x=>x.length>3)||nrm(r.c);P.push({l:'Comiso: '+r.c,ok:n.includes(w.slice(0,5))})}
+  return P;
+}
+function vBlank(){
+  const r=V.list[V.i];
+  const top=`<div class="top"><button class="btn ghost sm" data-go="prac">← Practicar</button><span class="tag">${V.i+1} de ${V.list.length}</span></div>`;
+  if(V.i>=V.list.length){const pc=V.tot?Math.round(V.sc*100/V.tot):0;return top.replace(/<span.*<\/span>/,'')+`<div class="card stack"><h2>Hoja en blanco: ${V.sc} de ${V.tot} puntos</h2><p class="sub">${pc>=80?'Se sabe de memoria. Mañana vuelve a salir para confirmar.':'Los artículos con puntos fallados vuelven mañana en el repaso.'}</p>${V.miss&&V.miss.length?`<div class="stack">${V.miss.map(m=>`<div class="mist"><b>Art. ${m.a}</b> · ${esc(m.d)}<br><span class="sub">${esc(m.p)}${m.i?' · inconmutable':''}${m.c?' · comiso: '+esc(m.c):''}</span></div>`).join('')}</div>`:''}<button class="btn block" data-act="blank">Otra ronda</button></div>`}
+  if(V.ph==='w')return top+`<div class="card stack"><span class="lbl">Art. ${r.a}</span><div class="q" style="margin:0">«${esc(r.d)}»</div><p class="sub" style="margin:0">Sin mirar la tabla: escribir la pena en años${r.i===1?', si es conmutable o inconmutable':''}${r.c?' y qué se decomisa':''}. Igual que en el examen.</p>
+  <textarea id="bt" rows="4" placeholder="Escribir aquí" style="width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:12px">${esc(V.txt)}</textarea><button class="btn block" data-act="bchk">Corregir</button></div>`;
+  return top+`<div class="card stack"><span class="lbl">Art. ${r.a} · ${esc(r.d)}</span><span class="lbl">Tu respuesta</span><p style="margin:0">${V.txt?esc(V.txt):'<i>En blanco</i>'}</p><span class="lbl">Puntos (tocar para corregir)</span>
+  ${V.pts.map((p,k)=>`<button class="btn ${p.ok?'':'ghost'} block" style="text-align:left" data-act="bpt:${k}">${p.ok?'✓':'✗'} ${esc(p.l)}</button>`).join('')}${r.x?`<p class="sub" style="margin:0">${esc(r.x)}</p>`:''}<button class="btn block" data-act="bnx">${V.i+1>=V.list.length?'Ver resultado':'Siguiente'}</button></div>`;
+}
 function vPrac(){
   const errN=errorsPool().length;
   const m0=`<button class="card" data-go="ley" style="text-align:left;width:100%">${hi('libro','Tabla de penas y multas')}<p class="sub" style="margin:6px 0 0">Consulta: años, multas, inconmutables y comiso por artículo. Con buscador.</p></button>`;
@@ -1550,7 +1573,7 @@ function vPrac(){
    ['pen','Delitos, penas y multas','Años de prisión, multas, inconmutables y comiso (Arts. 99 a 136).','btn rz'],
    ['hard','Examen real','Preguntas escritas y enunciados trampa con opciones casi idénticas. El nivel más difícil.','btn rz'],
    ['err','Mis errores','Preguntas que fallaste o que siguen frágiles ('+errN+').','btn ghost']];
-  return `<div class="top"><h2>Practicar</h2></div>${guideRow(ps('key'),64,sub('Elegir misión. La más difícil es "Examen real".'))}<div class="stack">${missionCard()}${mgCard()}${m0}${m.map(([k,t,d,c])=>`<div class="card">${hi(({adapt:'brujula',key:'diana',pen:'balanza',hard:'boina',err:'lupa'})[k],t)}<p class="sub" style="margin:6px 0 12px">${d}</p><button class="${c} block" data-act="start:${k}" ${k==='err'&&!errN?'disabled':''}>Empezar</button></div>`).join('')}
+  return `<div class="top"><h2>Practicar</h2></div>${guideRow(ps('key'),64,sub('Elegir misión. La más difícil es "Examen real".'))}<div class="stack">${missionCard()}<div class="card">${hi('lupa','Hoja en blanco')}<p class="sub" style="margin:6px 0 12px">Escribir de memoria la pena, si es inconmutable y el comiso. Es lo más parecido al examen escrito y lo que mejor fija el dato.</p><button class="btn rz block" data-act="blank">Empezar</button></div>${mgCard()}${m0}${m.map(([k,t,d,c])=>`<div class="card">${hi(({adapt:'brujula',key:'diana',pen:'balanza',hard:'boina',err:'lupa'})[k],t)}<p class="sub" style="margin:6px 0 12px">${d}</p><button class="${c} block" data-act="start:${k}" ${k==='err'&&!errN?'disabled':''}>Empezar</button></div>`).join('')}
   <div class="sec">Por artículo de la zona roja</div><div class="row">${KEY_ARTS.map(a=>`<button class="btn ghost sm" data-act="art:${a}">Art. ${a} · ${pct(aMas(a))}%</button>`).join('')}</div></div>`;
 }
 function startSession(mode,list,title,extra){
@@ -2008,6 +2031,10 @@ function act(s){
   if(k==='lesson'){go('lesson',{id:a,i:+b,then:c?s.split(':').slice(3).join(':'):null});return}
   if(k==='lessonfrom'){V={n:'lesson',id:a,i:+b,back:true};render();window.scrollTo(0,0);return}
   if(k==='backq'){V={n:R&&R.sim?'simrun':'run'};render();return}
+  if(k==='blank'){blankStart();return}
+  if(k==='bchk'){const t=document.getElementById('bt');V.txt=t?t.value.trim():'';V.pts=blankPts(V.list[V.i],V.txt);if(!V.txt)V.pts.forEach(p=>p.ok=false);V.ph='c';render();return}
+  if(k==='bpt'){if(V.txt){V.pts[+a].ok=!V.pts[+a].ok}render();return}
+  if(k==='bnx'){const r=V.list[V.i],ok=V.pts.filter(p=>p.ok).length;V.sc+=ok;V.tot+=V.pts.length;if(ok<V.pts.length){mgFail(r.a);(V.miss=V.miss||[]).push(r)}S.xp=(S.xp||0)+(V.txt?ok*3:0);S.bln=(S.bln||0)+1;save();V.i++;V.ph='w';V.txt='';V.pts=[];render();window.scrollTo(0,0);return}
   if(k==='cards'){go('cards',{id:a});return}
   if(k==='flip'){const fa=document.getElementById('fa');V.ua=fa?fa.value.trim():V.ua;V.flip=!V.flip;render();return}
   if(k==='cardr'){
