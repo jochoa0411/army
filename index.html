@@ -742,7 +742,7 @@ let _tq=[],_tb=false;
 function toast(n,t,d){_tq.push([n,t,d]);if(!_tb)nextToast()}
 function nextToast(){const q=_tq.shift();if(!q){_tb=false;return}_tb=true;
   const e=document.createElement('div');e.className='toast';e.innerHTML=`<img src="${ICN[q[0]]}" alt=""><div><small>Logro desbloqueado</small><b>${q[1]}</b><span>${q[2]}</span></div>`;
-  document.body.appendChild(e);try{confetti();beep('win')}catch(x){}
+  document.body.appendChild(e);try{confetti();beep('unlock')}catch(x){}
   setTimeout(()=>{e.classList.add('out');setTimeout(()=>{e.remove();nextToast()},350)},3200)}
 function checkAch(){try{S.ach=S.ach||{};ACH.forEach(([n,t,d,f])=>{if(!S.ach[n]&&f()){S.ach[n]=Date.now();toast(n,t,d)}})}catch(e){}}
 function confetti(){
@@ -751,12 +751,27 @@ function confetti(){
   for(let i=0;i<26;i++){const e=document.createElement('i');e.style.left=(30+Math.random()*40)+'%';e.style.top='38%';e.style.background=cols[i%cols.length];e.style.setProperty('--dx',(Math.random()*320-160)+'px');e.style.setProperty('--dy',(Math.random()*-180-40)+'px');e.style.setProperty('--r',(Math.random()*720-360)+'deg');e.style.animationDelay=(Math.random()*.1)+'s';c.appendChild(e)}
   document.body.appendChild(c);setTimeout(()=>c.remove(),1600)}catch(e){}
 }
-let AC=null;
+let AC=null,NB=null;
+function actx(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function noiseBuf(){if(NB)return NB;const n=AC.sampleRate*1.5,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return NB=b}
+function tn(t,f,d,type,v,f2){const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03)}
+function nz(t,d,fr,q,v,type,f2){const s=AC.createBufferSource();s.buffer=noiseBuf();const fl=AC.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(fr,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q||1;const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+d+.03)}
+function brass(t,f,d,v){const o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(500,t);fl.frequency.linearRampToValueAtTime(2400,t+.06);fl.frequency.linearRampToValueAtTime(1200,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.1,t+.03);g.gain.setValueAtTime(v||.1,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03)}
 function beep(kind){
-  try{if(S.snd===false)return;AC=AC||new (window.AudioContext||window.webkitAudioContext)();
-  const seq=kind==='ok'?[[660,.09],[880,.14]]:kind==='no'?[[220,.18],[165,.22]]:[[523,.09],[659,.09],[784,.09],[1047,.2]];
-  let t=AC.currentTime;seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==='no'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.9})}catch(e){}
+  try{if(S.snd===false)return;actx();const t=AC.currentTime;
+  if(kind==='ok'){tn(t,988,.07,'square',.05);tn(t+.07,1319,.22,'square',.05)}
+  else if(kind==='no'){tn(t,220,.18,'triangle',.12);tn(t+.16,165,.22,'triangle',.12)}
+  else if(kind==='coin'){tn(t,988,.08,'square',.05);tn(t+.08,1319,.3,'square',.05)}
+  else if(kind==='clap'){for(let i=0;i<22;i++){nz(t+i*.07+Math.random()*.05,.09,1500+Math.random()*1500,.8,.12+Math.random()*.1)}}
+  else if(kind==='bugle'){[[392,.14],[523,.14],[659,.14],[784,.5]].forEach(([f,d],i)=>brass(t+[0,.16,.32,.48][i],f,d+.05,.09))}
+  else if(kind==='drum'){for(let i=0;i<14;i++)nz(t+i*.055,.06,1800,.7,.07+i*.008);nz(t+.85,.2,1800,.7,.2);tn(t+.85,120,.2,'sine',.2,60)}
+  else if(kind==='fire'){nz(t,.9,500,.9,.22,'bandpass',2600);nz(t+.1,.7,900,.7,.1,'highpass');tn(t,180,.5,'sawtooth',.03,420)}
+  else if(kind==='step'){nz(t,.07,260,1.2,.2,'lowpass');tn(t,90,.07,'sine',.15,55)}
+  else if(kind==='salute'){nz(t,.04,3000,1,.18,'highpass');tn(t+.06,784,.12,'square',.04);tn(t+.16,1047,.2,'square',.04)}
+  else if(kind==='unlock'){[[784,0],[988,.09],[1175,.18],[1568,.27]].forEach(([f,d])=>tn(t+d,f,.25,'triangle',.1));tn(t+.4,1319,.35,'square',.04)}
+  else {[[523,0],[659,.09],[784,.18],[1047,.27]].forEach(([f,d])=>tn(t+d,f,.18,'sine',.12))}}catch(e){}
 }
+function steps(n,gap){if(S.snd===false)return;for(let i=0;i<n;i++)setTimeout(()=>beep('step'),i*gap)}
 const byId=Object.fromEntries(Q.map(x=>[x.id,x]));
 const T=Object.fromEntries(TOPICS.map(t=>[t.id,t]));
 const isKey=x=>x.a.some(a=>KEY_ARTS.includes(a));
@@ -844,6 +859,7 @@ function render(){
   const hideNav=V.n==='onb';
   $app.innerHTML=`<div class="wrap">${f()}</div>${hideNav?'':nav()}`;
   if(V.n==='simrun')startTimer();
+  if(document.querySelector('.mv'))steps(6,170);
   asleep=false;armIdle();
   if(V.n==='run'&&R&&R.cur&&R.cur.done){const f=$app.querySelector('.fb');if(f)f.scrollIntoView({block:'nearest'})}
 }
@@ -1119,7 +1135,7 @@ function commit(){
   R.streak=c.ok?(R.streak||0)+1:0;R.wr=c.ok?0:(R.wr||0)+1;c.fresh=!R.sim;S.bs=Math.max(S.bs||0,R.streak);
   if(R.mode==='diag'){S.dg={list:R.list,i:R.i+1,res:R.res.slice()};save()}
   if(c.ok){S.xp=(S.xp||0)+(isKey(x)?10:6)+(c.hint?0:3)+((x.y==='txt'||x.tr)?4:0)}
-  if(!R.sim){if(c.ok){beep('ok');if(R.streak>=3&&R.streak%3===0)confetti()}else beep('no')}
+  if(!R.sim){if(c.ok){beep('coin');if(R.streak>=3&&R.streak%3===0){confetti();setTimeout(()=>beep('fire'),300)}}else beep('no')}
   const st=S.q[x.id]||(S.q[x.id]={box:0,seen:0,right:0,last:null});
   if(c.conf){const f=S.cf[c.conf];f[1]++;if(c.ok)f[0]++;if(c.conf==='s'&&!c.ok){st.hc=(st.hc||0)+1}}
   {const hh=new Date().getHours(),b=hh>=5&&hh<12?'m':hh<18?'t':'n';const o=S.hr[b]||(S.hr[b]=[0,0]);o[1]++;if(c.ok)o[0]++;const fa=R.i<8?S.fat.e:S.fat.l;fa[1]++;if(c.ok)fa[0]++}
@@ -1129,7 +1145,7 @@ function commit(){
   (S.tr[x.t]=S.tr[x.t]||[]).push(c.ok?1:0);S.tr[x.t]=S.tr[x.t].slice(-10);
   {const ty=x.tr?'tr':x.y;const p=S.pf[ty]||(S.pf[ty]={n:0,ok:0,ms:0});p.n++;if(c.ok)p.ok++;p.ms+=Math.min(ms,90000);const h=S.pf.hint||(S.pf.hint={n:0,ok:0});if(c.hint){h.n++;if(c.ok)h.ok++}}
   const ds=dayState();ds.n++;
-  if(S.streak.last!==todayStr()){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');S.streak.n=S.streak.last===ys?S.streak.n+1:1;S.streak.last=todayStr();S.dc=(S.dc||0)+1}
+  if(S.streak.last!==todayStr()){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');S.streak.n=S.streak.last===ys?S.streak.n+1:1;S.streak.last=todayStr();S.dc=(S.dc||0)+1;if(S.streak.n>=2)setTimeout(()=>beep('fire'),700)}
   if(!c.ok&&!R.sim&&isKey(x)&&(R.rq[x.id]||0)<1){R.rq[x.id]=1;R.list.splice(Math.min(R.list.length,R.i+4),0,x.id)}
   checkAch();save();
 }
@@ -1173,7 +1189,7 @@ function vSum(){
   const sp=p>=.85?'cheer':p>=.7?'fist':p<.5?'sad':'explain';
   if(V.promo===undefined){V.promo=S.promo||null;S.promo=null}
   const sm=V.promo?`${ico(RICO[V.promo],40)} ¡Ascenso, ${S.p&&S.p.name?S.p.name:''}! Nuevo rango: ${V.promo}. Se lo ganó en el campo.`:sub(p>=.85?'Buen resultado. Otro simulacro lo confirma.':p>=.7?'Cerca de la meta. Repasar los fallos de abajo y reintentar.':'Resultado bajo. Los fallos de abajo dicen qué repasar.');
-  if(V.fx!==1){V.fx=1;if(V.promo){setTimeout(()=>{confetti();beep('win')},250)}else if(p>=.85){setTimeout(()=>{confetti();beep('win')},250)}}
+  if(V.fx!==1){V.fx=1;if(V.promo){setTimeout(()=>{confetti();beep('bugle');setTimeout(()=>beep('clap'),500)},250)}else if(p>=.85){setTimeout(()=>{confetti();beep('bugle');setTimeout(()=>beep('clap'),500)},250)}}
   return `<div class="top"><h2>${V.mode==='diag'?'Resultado del diagnóstico':V.sim?'Resultado del simulacro':'Sesión terminada'}</h2></div><div class="stack">${p>=.85?`<div class="guide-row">${strip('jump','loop',1)}<div class="say pop">${sm}</div></div>`:guideRow(sp,120,sm,'pop')}
   <div class="card"><div class="hero"><div class="big" style="color:${p>=.85?'var(--good)':p>=.7?'var(--brand)':'var(--rz)'}">${pct(p)}%</div><div><h3>${ok} de ${n} correctas</h3><p class="sub" style="margin:4px 0 0">${verdict}.${V.skipped?` ${V.skipped} sin responder.`:''}</p></div></div>
   ${V.sim?`<p class="sub" style="margin:12px 0 0">El puntaje mínimo oficial no aparece en el instructivo. Esta guía usa 85% como meta de práctica.</p>`:''}</div>
@@ -1328,7 +1344,7 @@ function act(s){
     R.i++;openQ();render();window.scrollTo(0,0);return;
   }
   if(k==='quit'){clearInterval(timerH);if(R&&R.mode==='diag'){save();R=null;go('home')}else if(R&&R.res.length>=3){finish()}else{R=null;go('home')}return}
-  if(k==='sim'){const L=simSet(30);startSession('sim',L,'Simulacro',{secs:1800,left:1800});return}
+  if(k==='sim'){beep('drum');const L=simSet(30);startSession('sim',L,'Simulacro',{secs:1800,left:1800});return}
   if(k==='reset'){if(V.confirm){S=blank();save();V={n:'onb'};render()}else{V.confirm=true;render()}return}
 }
 // En simulacro cada respuesta avanza con el botón; se registra al elegir
@@ -1339,5 +1355,5 @@ function act(s){
   render();
 })();
 
-document.addEventListener('animationend',e=>{const m=e.target;if(m.classList&&m.classList.contains('mv')){m.outerHTML=strip(m.dataset.then,m.dataset.cls,+m.dataset.sc)}});
+document.addEventListener('animationend',e=>{const m=e.target;if(m.classList&&m.classList.contains('mv')){m.outerHTML=strip(m.dataset.then,m.dataset.cls,+m.dataset.sc);if(m.dataset.then==='salute')beep('salute')}});
 </script></body></html>
