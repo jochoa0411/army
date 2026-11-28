@@ -895,8 +895,8 @@ function nav(){
   return `<nav class="nav" aria-label="Secciones"><div class="in">${it.map(([k,l,i])=>`<button data-go="${k}" ${cur===k?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></button>`).join('')}</div></nav>`;
 }
 function render(){
-  const f={onb:vOnb,home:vHome,topics:vTopics,topic:vTopic,lesson:vLesson,cards:vCards,prac:vPrac,run:vRun,sum:vSum,sim:vSim,simrun:vRun,patrol:vPatrol,dato:vDato,mg:vMG,prog:vProg,ley:vLey,paper:vPaper,pgrade:vPGrade}[V.n]||vHome;
-  const hideNav=V.n==='onb';
+  const f={onb:vOnb,home:vHome,topics:vTopics,topic:vTopic,lesson:vLesson,cards:vCards,prac:vPrac,run:vRun,sum:vSum,sim:vSim,simrun:vRun,patrol:vPatrol,dato:vDato,inst:vInst,mg:vMG,prog:vProg,ley:vLey,paper:vPaper,pgrade:vPGrade}[V.n]||vHome;
+  const hideNav=V.n==='onb'||V.n==='inst';
   $app.innerHTML=`<div class="wrap">${f()}</div>${hideNav?'':nav()}`;
   if(V.n==='simrun')startTimer();
   if(document.querySelector('.mv'))steps(6,170);
@@ -1595,11 +1595,39 @@ function icsDownload(t){
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Guia de portacion//ES','BEGIN:VEVENT','UID:llamado-quetzi@guia-portacion','DTSTAMP:'+st,'DTSTART:'+ds,'DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:Llamado de Quetzi: a formar','DESCRIPTION:Cinco minutos de práctica. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Llamado de Quetzi','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'];
   const b=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='llamado-quetzi.ics';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},500);
 }
+function devInfo(){
+  const ua=navigator.userAgent||'',ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+  const inapp=/FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly/.test(ua)||(and&&/; wv\)/.test(ua))||(ios&&!/Safari|CriOS|FxiOS|EdgiOS/.test(ua));
+  const ipad=/iPad/.test(ua)||(ios&&!/iPhone|iPod/.test(ua));
+  let br='other';
+  if(ios)br=/CriOS/.test(ua)?'chrome':/FxiOS/.test(ua)?'firefox':/EdgiOS/.test(ua)?'edge':/Safari/.test(ua)?'safari':'other';
+  else if(and)br=/SamsungBrowser/.test(ua)?'samsung':/Firefox/.test(ua)?'firefox':/EdgA/.test(ua)?'edge':/Chrome/.test(ua)?'chrome':'other';
+  else br=/Edg\//.test(ua)?'edge':/Firefox/.test(ua)?'firefox':/Chrome/.test(ua)?'chrome':/Safari/.test(ua)?'safari':'other';
+  const os=ios?'ios':and?'android':'desk',BN={safari:'Safari',chrome:'Chrome',samsung:'Samsung Internet',firefox:'Firefox',edge:'Edge',other:'este navegador'};
+  const dv=ios?(ipad?'iPad':'iPhone'):and?'Android':'Computadora';
+  return {os,br,inapp,ipad,label:dv+' · '+(inapp?'navegador dentro de otra app':BN[br])};
+}
 function installSteps(){
   if(isStandalone())return '<p class="sub" style="margin:0">Ya está instalada: se abre como app desde el inicio.</p>';
-  if(_ip)return '<button class="btn block" data-act="inst">Instalar en el inicio</button>';
-  if(isIOS())return '<ol class="sub" style="margin:0;padding-left:20px;line-height:1.6"><li>Abrir esta página en <b>Safari</b> (no en el navegador de WhatsApp o Instagram).</li><li>Tocar <b>Compartir</b>, el cuadro con la flecha hacia arriba.</li><li>Elegir <b>Añadir a pantalla de inicio</b>.</li><li>Tocar <b>Añadir</b>. El ícono de Quetzi queda en el inicio.</li></ol>';
-  return '<ol class="sub" style="margin:0;padding-left:20px;line-height:1.6"><li>Abrir esta página en <b>Chrome</b>.</li><li>Tocar los <b>tres puntos</b> de arriba a la derecha.</li><li>Elegir <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.</li><li>Confirmar. El ícono de Quetzi queda en el inicio.</li></ol>';
+  const d=devInfo(),ol=a=>'<ol class="sub" style="margin:0;padding-left:20px;line-height:1.65">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+  const tag='<p style="margin:0 0 10px"><span class="chip">Detectado: '+d.label+'</span></p>';
+  if(_ip&&!d.inapp)return tag+'<button class="btn block" data-act="inst">Instalar en el inicio</button>';
+  if(d.inapp)return tag+'<div class="note rz" style="margin:0 0 10px">Esta página está abierta dentro de otra app y desde ahí no se puede agregar al inicio.</div>'+ol(d.os==='ios'?['Tocar <b>Compartir</b> o los <b>tres puntos</b> de esta pantalla.','Elegir <b>Abrir en Safari</b> o <b>Abrir en el navegador</b>.','Ya en Safari, tocar <b>Compartir</b> (cuadro con flecha hacia arriba).','Elegir <b>Añadir a pantalla de inicio</b> y tocar <b>Añadir</b>.']:['Tocar los <b>tres puntos</b> de arriba a la derecha.','Elegir <b>Abrir en el navegador</b> o <b>Abrir en Chrome</b>.','Ya en Chrome, tocar los tres puntos otra vez.','Elegir <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.']);
+  if(d.os==='ios'){
+    if(d.br==='safari')return tag+ol(d.ipad?['Tocar <b>Compartir</b>, el cuadro con flecha hacia arriba, arriba a la derecha.','Elegir <b>Añadir a pantalla de inicio</b>.','Tocar <b>Añadir</b>.']:['Tocar <b>Compartir</b>, el cuadro con flecha hacia arriba, en la barra de abajo.','Bajar en la lista y elegir <b>Añadir a pantalla de inicio</b>.','Tocar <b>Añadir</b>. El ícono de Quetzi queda en el inicio.']);
+    if(d.br==='chrome'||d.br==='edge')return tag+ol(['Tocar <b>Compartir</b>, el cuadro con flecha, en la barra de direcciones.','Elegir <b>Añadir a pantalla de inicio</b>.','Tocar <b>Añadir</b>.'])+'<p class="sub" style="margin:10px 0 0">Si la opción no aparece, abrir esta página en <b>Safari</b>.</p>';
+    return tag+'<p class="sub" style="margin:0 0 8px">En iPhone y iPad conviene abrir esta página en <b>Safari</b>.</p>'+ol(['Abrir el enlace en <b>Safari</b>.','Tocar <b>Compartir</b>.','Elegir <b>Añadir a pantalla de inicio</b>.']);
+  }
+  if(d.os==='android'){
+    if(d.br==='samsung')return tag+ol(['Tocar el menú <b>≡</b> de abajo a la derecha.','Elegir <b>Añadir página a</b>.','Tocar <b>Pantalla de inicio</b> y confirmar.']);
+    if(d.br==='firefox')return tag+ol(['Tocar los <b>tres puntos</b> del menú.','Elegir <b>Instalar</b>.','Confirmar con <b>Añadir</b>.']);
+    return tag+ol(['Tocar los <b>tres puntos</b> de arriba a la derecha.','Elegir <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.','Confirmar. El ícono de Quetzi queda en el inicio.']);
+  }
+  return tag+'<p class="sub" style="margin:0">Desde computadora: en Chrome o Edge, tocar el ícono de <b>instalar</b> al final de la barra de direcciones. Funciona mejor en el teléfono: abrir este mismo enlace allá.</p>';
+}
+function vInst(){
+  const d=devInfo();
+  return `<div class="top"><h2>Agregar al inicio</h2></div>${guideRow(ps('guide'),76,'Antes de empezar: dejar la guía en el inicio del teléfono. Toma medio minuto.')}<div class="stack"><div class="card">${installSteps()}</div><p class="sub" style="margin:0">Queda con el ícono de Quetzi, abre sin barra del navegador y no se pierde entre pestañas. Estos pasos se pueden ver otra vez en Progreso.</p><button class="btn block" data-act="insn">${isStandalone()?'Continuar':'Ya la agregué, continuar'}</button><button class="btn ghost block" data-act="insn">Ahora no</button></div>`;
 }
 const ajustesCard=()=>{const th=S.theme||'auto',nt=S.nt||{on:false,t:'19:00'};const perm=typeof Notification!=='undefined'?Notification.permission:'denied';
   return `<div class="card"><h3>Apariencia</h3><div class="row" style="gap:8px;margin:10px 0 0">${[['auto','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="btn ${th===k?'':'ghost'} sm" style="flex:1" data-act="thm:${k}">${l}</button>`).join('')}</div><p class="sub" style="margin:8px 0 0">Automático sigue el modo del teléfono. También cambia el color de la barra superior.</p></div>
@@ -1674,6 +1702,7 @@ function act(s){
   if(k==='nton'){if(typeof Notification==='undefined'){snack('No disponible','Este navegador no permite notificaciones. Usar el calendario.');return}
     Notification.requestPermission().then(r=>{const el=document.getElementById('ntime');S.nt=Object.assign({on:false,t:'19:00',last:''},S.nt);if(el&&el.value)S.nt.t=el.value;S.nt.on=r==='granted';save();render();if(r==='granted')snack('Aviso activado','Llega a las '+S.nt.t+' si ese día todavía no practicó.')});return}
   if(k==='inst'){if(_ip){_ip.prompt();_ip.userChoice&&_ip.userChoice.finally(()=>{_ip=null;render()})}return}
+  if(k==='insn'){S.instx=1;save();V={n:S.p?'home':'onb'};render();window.scrollTo(0,0);return}
   if(k==='instx'){S.instx=1;save();render();return}
   if(k==='flagq'){S.flag=S.flag||{};if(S.flag[a])delete S.flag[a];else S.flag[a]=Date.now();save();render();return}
   if(k==='rep'){sendReport();return}
@@ -1768,7 +1797,7 @@ function act(s){
 // ===== INICIO =====
 (function init(){
   try{const sp=new URLSearchParams(location.search)}catch(e){}
-  if(!S.p){V={n:'onb'}}else V={n:'home'};
+  if(!S.p){V=(!S.instx&&!isStandalone()&&window.top===window)?{n:'inst'}:{n:'onb'}}else V={n:'home'};
   applyTheme();try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme)}catch(e){}
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
   render();
