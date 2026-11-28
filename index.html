@@ -1318,9 +1318,9 @@ function lluInit(){
       const H=z2.clientHeight,line=H-10-34;
       for(const k of V.toks){if(k.done)continue;k.y+=V.v*k.sp*dt;k.el.style.transform=`translateY(${k.y}px)`;
         if(k.y+44>=line){k.done=true;const caught=Math.abs(V.cx-k.x)<.2;
-          if(caught&&k.ok)return lluEnd(z2,k,'ok');
-          if(caught&&!k.ok)return lluEnd(z2,k,'bad');
-          if(!k.ok)k.el.style.opacity='.3';else return lluEnd(z2,k,'miss')}}
+          if(caught&&k.ok){lluEnd(z2,k,'ok');break}
+          if(caught&&!k.ok){lluEnd(z2,k,'bad');break}
+          if(!k.ok)k.el.style.opacity='.3';else{lluEnd(z2,k,'miss');break}}}
     }
     requestAnimationFrame(loop);
   };
