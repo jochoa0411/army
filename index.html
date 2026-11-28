@@ -686,7 +686,7 @@ const saludo=()=>{const h=new Date().getHours();return h<12?'Buenos días':h<19?
 const sub=t=>String(t).replace(/\{who\}/g,who()).replace(/\{mil\}/g,mil());
 const guideRow=(pose,size,txt,cls,sticky)=>`<div class="guide-row${sticky?' sticky':''}">${mas(pose,size,cls)}<div class="say${cls?' pop':''}">${txt}</div></div>`;
 const MSG={
- tip:['Leer las cuatro opciones antes de elegir.','Si dos opciones se parecen, la diferencia suele estar en un número.','Pensar primero en el artículo y después en la respuesta.'],
+ tip:['Leer todas las opciones antes de elegir.','Si dos opciones se parecen, la diferencia suele estar en un número.','Pensar primero en el artículo y después en la respuesta.'],
  key:['Zona roja. Este artículo cae mucho en el examen.','Artículo clave. Fijarse en cada palabra.'],
  guided:['Este tema cuesta un poco, {who}. Hay pista disponible y repaso después de cada fallo.'],
  ok:['Correcta.','Correcta.','Bien.','Correcta, {who}.'],
@@ -699,6 +699,11 @@ const MSG={
  fast:['Respuesta muy rápida. Leer todo antes de disparar.'],
  sim:['Sin pistas ni explicaciones hasta el final. {mil}. Concentración.','Simulacro en marcha, {who}. Un blanco a la vez.']
 };
+function tipsFor(x){
+  if(x.y==='tf')return ['En verdadero o falso, una sola palabra cambiada puede volver falso el enunciado.','Fijarse en números, plazos y palabras como "siempre" o "solo".','Pensar primero en el artículo y después en la respuesta.'];
+  if(x.y==='txt')return ['Escribir solo el dato pedido, sin explicar.','Si la respuesta lleva número, revisar la cifra antes de comprobar.'];
+  if(x.y==='multi')return ['Pueden ser varias correctas: revisar cada opción por separado.','Una opción casi correcta suele cambiar una cifra o un plazo.'];
+  return MSG.tip}
 function reaction(x,c,ok){
   const lab=['Verdadero','Falso'];const cor=x.y==='tf'?(x.c?0:1):0;
   let pre='';
@@ -1075,7 +1080,7 @@ function vRun(){
   if(x.y==='txt'){
     opts=c.done&&!R.sim?`<div class="txin ${c.ok?'ok':'no'}"><small>Tu respuesta</small><b>${esc(c.val||'(vacía)')}</b></div>`:c.done?`<div class="txin"><small>Respuesta guardada</small><b>${esc(c.val||'(vacía)')}</b></div>`:`<input id="ta" class="txf" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escriba su respuesta" value="${esc(c.val||'')}" aria-label="Respuesta escrita">`;
   }
-  if(!c.msg){c.msg=(R.i===0&&!c.react&&!R.sim&&R.mode!=='diag')?(R.mode==='hard'?'Sin ayudas y con reloj.':'Inicia '+R.title+', {who}. {mil}. Adelante.'):R.i===0&&R.sim?'Inicia el simulacro, {who}: {mil}. 30 minutos de reloj.':R.i===0&&R.mode==='diag'?'Diagnóstico, {who}. {mil}. Sin presión: es para conocer el punto de partida.':isKey(x)?rnd(MSG.key):md==='guided'?rnd(MSG.guided):R.sim?rnd(MSG.sim):rnd(MSG.tip)}
+  if(!c.msg){c.msg=(R.i===0&&!c.react&&!R.sim&&R.mode!=='diag')?(R.mode==='hard'?'Sin ayudas y con reloj.':'Inicia '+R.title+', {who}. {mil}. Adelante.'):R.i===0&&R.sim?'Inicia el simulacro, {who}: {mil}. 30 minutos de reloj.':R.i===0&&R.mode==='diag'?'Diagnóstico, {who}. {mil}. Sin presión: es para conocer el punto de partida.':isKey(x)?rnd(MSG.key):md==='guided'?rnd(MSG.guided):R.sim?rnd(MSG.sim):rnd(tipsFor(x))}
   const lvl=`<span class="dots" title="Nivel ${x.l}">${[1,2,3].map(n=>`<i class="${n<=x.l?'on':''}"></i>`).join('')}</span>`;
   let fb='';let anim='';
   if(c.done&&!R.sim){
