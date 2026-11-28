@@ -839,11 +839,12 @@ function diagSet(){
 function simSet(n){
   const out=[];const used=new Set();
   const add=x=>{if(x&&!used.has(x.id)&&out.length<n){used.add(x.id);out.push(x)}};
-  KEY_ARTS.forEach(a=>{shuffle(artQs(a)).slice(0,2).forEach(add)});
+  TOPICS.forEach(t=>shuffle(topicQs(t.id)).slice(0,1).forEach(add));
+  KEY_ARTS.forEach(a=>{shuffle(artQs(a).filter(x=>!used.has(x.id))).slice(0,Math.max(0,2-out.filter(x=>x.a.includes(a)).length)).forEach(add)});
   TOPICS.forEach(t=>shuffle(topicQs(t.id)).slice(0,2).forEach(add));
   const nTx=Math.round(n*.2),nTr=Math.round(n*.25);
   const have=f=>out.filter(f).length;
-  const swap=(f,k)=>{shuffle(Q.filter(f)).forEach(x=>{if(have(f)>=k||used.has(x.id))return;const j=out.findIndex(o=>!o.tr&&o.y!=='txt'&&!isKey(o));if(j<0)return;used.delete(out[j].id);out[j]=x;used.add(x.id)})};
+  const swap=(f,k)=>{shuffle(Q.filter(f)).forEach(x=>{if(have(f)>=k||used.has(x.id))return;const j=out.findIndex(o=>!o.tr&&o.y!=='txt'&&!isKey(o)&&out.filter(z=>z.t===o.t).length>1);if(j<0)return;used.delete(out[j].id);out[j]=x;used.add(x.id)})};
   swap(x=>x.y==='txt',nTx);swap(x=>x.tr,nTr);
   shuffle(Q).forEach(add);
   return shuffle(out);
