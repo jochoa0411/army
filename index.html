@@ -984,7 +984,7 @@ function vOnb(){
    <div class="field"><label>Forma de estudiar que mejor funciona</label>${seg('style',[['read','Leer primero'],['mix','Mixto'],['try','Practicar primero']])}</div>
    <div class="field"><label for="dt">Fecha del examen (opcional)</label><input id="dt" type="date" value="${esc(p.date)}"></div>
    <button class="btn block" data-act="onbdone">Continuar al diagnóstico</button>
-   <p class="sub" style="margin:0">El reconocimiento es una patrulla de unas 40 preguntas (unos 15 minutos), un puesto por tema y sin correcciones. Con ese resultado la guía decide qué temas reforzar primero.</p>
+   <p class="sub" style="margin:0">El reconocimiento es una patrulla de unas 40 preguntas, un puesto por tema y sin correcciones. Cada pregunta tiene tiempo límite (30 segundos, más en las de varias respuestas o escritas) y si se agota cuenta como mala. Con ese resultado la guía decide qué temas reforzar primero.</p>
   </d
   <p class="sub" style="margin:10px 4px 0;text-align:center">Material de estudio no oficial, hecho a partir del instructivo. No sustituye al texto de la ley ni al instructivo vigente de la DIGECAM.</p>`;
 }
@@ -1465,7 +1465,7 @@ function startSession(mode,list,title,extra){
 function openQ(){
   const x=byId[R.list[R.i]];
   const ord=x.y==='txt'?[]:x.y==='tf'?[0,1]:shuffle(x.o.map((_,i)=>i));
-  R.cur={id:x.id,conf:null,ord,sel:[],done:false,hint:false,gone:[],t0:Date.now()};
+  R.cur={id:x.id,conf:null,ord,sel:[],done:false,hint:false,gone:[],t0:Date.now(),el:0,tl:x.y==='txt'?60:x.y==='multi'?45:30};
 }
 const NF=()=>!!(R&&(R.sim||R.mode==='diag'));
 const posts=()=>[...new Set(R.list.map(id=>byId[id].t))];
@@ -1474,7 +1474,7 @@ function vRun(){
   if(!R||!R.cur)return vHome();
   const x=byId[R.list[R.i]],c=R.cur,md=curMode(x);
   const tot=R.list.length;
-  const head=`<div class="top"><button class="btn ghost sm" data-act="quit">Salir</button>${R.sim?`<span style="display:inline-flex;align-items:center;gap:6px">${ico('reloj',24)}<span class="timer" id="tm">${fmt(R.left!=null?R.left:R.secs)}</span></span>`:`<span class="tag">${R.title}</span>`}<span class="tag">${R.i+1} de ${tot}</span></div><div class="bar" style="margin-bottom:14px"><i style="width:${(R.i/tot)*100}%"></i></div>`;
+  const head=`<div class="top"><button class="btn ghost sm" data-act="quit">Salir</button>${R.sim?`<span style="display:inline-flex;align-items:center;gap:6px">${ico('reloj',24)}<span class="timer" id="tm">${fmt(R.left!=null?R.left:R.secs)}</span></span>`:R.mode==='diag'&&!c.done?`<span style="display:inline-flex;align-items:center;gap:6px">${ico('reloj',24)}<span class="timer ${c.tl-c.el<=10?'low':''}" id="dq">${fmt(Math.max(0,Math.ceil(c.tl-c.el)))}</span></span>`:`<span class="tag">${R.title}</span>`}<span class="tag">${R.i+1} de ${tot}</span></div><div class="bar" style="margin-bottom:14px"><i style="width:${(R.i/tot)*100}%"></i></div>`;
   let opts='';
   const labels=x.y==='tf'?['Verdadero','Falso']:null;
   c.ord.forEach((oi,pos)=>{
@@ -1516,6 +1516,12 @@ function miniLesson(x){
   return `<div class="note" style="background:var(--surface)"><b>Repaso rápido · ${esc(c.t)}</b>${c.m?`<br>${esc(c.m)}`:''}<br><button class="btn ghost sm" style="margin-top:8px" data-act="lessonfrom:${t.id}:${t.L.indexOf(c)}">Abrir lección</button></div>`;
 }
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+setInterval(()=>{
+  if(!R||R.mode!=='diag'||V.n!=='run'||!R.cur||R.cur.done||document.hidden)return;
+  const c=R.cur;c.el+=.25;const rem=c.tl-c.el,e=document.getElementById('dq');
+  if(e){e.textContent=fmt(Math.max(0,Math.ceil(rem)));e.classList.toggle('low',rem<=10)}
+  if(rem<=0){const ti=document.getElementById('ta');if(ti)c.val=ti.value;c.timeout=true;c.msg='Tiempo agotado. Esta pregunta cuenta como mala.';beep('no');commit();render()}
+},250);
 function startTimer(){
   clearInterval(timerH);
   timerH=setInterval(()=>{
@@ -1530,6 +1536,7 @@ const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 function gradeTxt(x,val){const v=' '+norm(val)+' ';if(v.trim().length<1)return false;
   return x.c.every(g=>g.split('|').some(t=>/^\d+$/.test(t)?new RegExp('(^|[^0-9])'+t+'([^0-9]|$)').test(v):v.includes(norm(t))))}
 function evalAnswer(x,c){
+  if(c.timeout)return false;
   if(x.y==='txt')return gradeTxt(x,c.val);
   if(x.y==='multi'){const a=[...c.sel].sort().join(),b=[...x.c].sort().join();return a===b}
   const oi=c.sel[0];if(x.y==='tf')return (oi===0)===x.c;return oi===0;
@@ -1553,7 +1560,7 @@ function topConf(n){return Object.entries(S.cx||{}).sort((a,b)=>b[1]-a[1]).slice
 function commit(){
   const x=byId[R.list[R.i]],c=R.cur;c.done=true;c.ok=evalAnswer(x,c);
   const ms=Date.now()-c.t0;c.fast=!c.ok&&ms<3000&&x.y!=='multi'&&x.y!=='txt'&&!NF();
-  R.res.push({id:x.id,ok:c.ok,hint:c.hint,ms,conf:c.conf});
+  R.res.push({id:x.id,ok:c.ok,hint:c.hint,ms,conf:c.conf,to:c.timeout?1:0});
   R.streak=c.ok?(R.streak||0)+1:0;R.wr=c.ok?0:(R.wr||0)+1;c.fresh=!NF();S.bs=Math.max(S.bs||0,R.streak);
   if(R.mode==='diag'){S.dg={list:R.list,i:R.i+1,res:R.res.slice()};save()}
   if(c.ok&&R.mode!=='diag'){S.xp=(S.xp||0)+(isKey(x)?10:6)+(c.hint?0:3)+((x.y==='txt'||x.tr)?4:0)}
@@ -1611,7 +1618,7 @@ function diagProfile(res){
 function vPatrol(){
   const P=posts(),cur=P.indexOf(byId[R.list[R.i]].t),first=R.i===0;
   return `<div class="top"><button class="btn ghost sm" data-act="quit">Salir</button><span class="tag">Reconocimiento</span></div>
-  ${guideRow(first?ps('salute'):ps('guide'),76,sub(first?'Patrulla de reconocimiento. Un puesto por tema, sin correcciones hasta el final. Sirve para saber desde dónde partir, no para sumar puntos.':'Puesto cubierto. Sin correcciones por ahora: se anota y se avanza.'))}
+  ${guideRow(first?ps('salute'):ps('guide'),76,sub(first?'Patrulla de reconocimiento. Un puesto por tema, sin correcciones hasta el final. Cada pregunta tiene tiempo (30 segundos, 45 si tiene varias respuestas, 60 si se escribe): si se agota, cuenta como mala. Sirve para saber desde dónde partir, no para sumar puntos.':'Puesto cubierto. Sin correcciones por ahora: se anota y se avanza.'))}
   <div class="card"><h3 class="hi">${ico('mapa',30)}<span>Ruta de la patrulla</span></h3><div class="stack" style="gap:8px;margin-top:10px">${P.map((t,i)=>{const st=i<cur?'done':i===cur?'now':'wait';return `<div class="post ${st}">${tile(t,40)}<span class="tx"><b>${esc(T[t].n)}</b><small>${st==='done'?'Cubierto':st==='now'?(first?'Primer puesto':'Siguiente puesto'):'Pendiente'}</small></span>${st==='done'?ico('check',24):st==='now'?ico('bandera',26):ico('candadoc',22)}</div>`}).join('')}</div>
   <button class="btn block" style="margin-top:14px" data-act="pgo">${first?'Iniciar patrulla':'Avanzar al puesto '+(cur+1)}</button></div>`;
 }
