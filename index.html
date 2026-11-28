@@ -1639,7 +1639,7 @@ function rtNext(){
   const z=document.getElementById('rz'),q=document.getElementById('tq');if(!z||!q)return;
   if(V.i>=V.deck.length){V.deck=shuffle(rtPool());V.i=0}
   const c=V.deck[V.i++];V.cur=c;V.lock=false;V.wait=0;V.y=-90;
-  {const w=(c.q+' '+c.opts.join(' ')).split(/\s+/).length,T=15*Math.max(.85,1-V.score*.01);V.v=(z.clientHeight-96-64+90)/T;V.hold=15}
+  {const w=(c.q+' '+c.opts.join(' ')).split(/\s+/).length,T=5*Math.max(.85,1-V.score*.01);V.v=(z.clientHeight-96-64+90)/T;V.hold=5}
   q.innerHTML=`<span class="chip rz">${c.a&&c.a.length?'Art. '+c.a.join(', '):'Trámite'}</span><div class="q" style="margin:8px 0 0">${esc(c.q)}</div>`;
   const g=document.getElementById('rg2');if(!g)return;
   g.style.transform='translateY(-90px)';
