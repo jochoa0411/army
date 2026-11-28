@@ -1261,7 +1261,7 @@ function vRun(){
     const ok=c.ok;
     const fresh=c.fresh;c.fresh=false;anim=fresh?(c.ok?'jump':'shake'):'';
     const pose=ok?(R.streak>=3?'fist':'joy'):'wow';
-    fb=`<div class="fb ${ok?'ok':'no'}"><div class="fbx"><h3>${ok?(c.hint?'Correcto, con pista':'Correcto'):'Incorrecto'}</h3>${x.y==='multi'?multiDiff(x,c).html:''}<p style="margin:0">${esc(x.w)}</p>${c.fast?`<div class="note rz">${rnd(MSG.fast)}</div>`:''}${!ok&&c.conf==='s'?'<div class="note rz">Estaba seguro y falló. Este tipo de error es el que más cuesta en el examen: leer las opciones completas antes de decidir.</div>':ok&&c.conf==='g'?'<div class="note">Acertó adivinando. Cuenta, pero no sube de nivel esta pregunta.</div>':''}${!ok&&md==='guided'?miniLesson(x):''}</div></div>
+    fb=`<div class="fb ${ok?'ok':'no'}"><div class="fbx"><h3>${ok?(c.hint?'Correcto, con pista':'Correcto'):'Incorrecto'}</h3>${x.y==='multi'?multiDiff(x,c).html:''}<p style="margin:0">${esc(x.w)}</p><button class="btn ghost sm" style="margin-top:10px" data-act="flagq:${x.id}">${S.flag&&S.flag[x.id]?'Marcada como confusa ✓':'Esta pregunta está confusa'}</button>${c.fast?`<div class="note rz">${rnd(MSG.fast)}</div>`:''}${!ok&&c.conf==='s'?'<div class="note rz">Estaba seguro y falló. Este tipo de error es el que más cuesta en el examen: leer las opciones completas antes de decidir.</div>':ok&&c.conf==='g'?'<div class="note">Acertó adivinando. Cuenta, pero no sube de nivel esta pregunta.</div>':''}${!ok&&md==='guided'?miniLesson(x):''}</div></div>
     <button class="btn block" style="margin-top:12px" data-act="next">${R.i+1>=tot?'Ver resultado':'Siguiente'}</button>`;
   }else{
     const showHint=!c.done&&!NF()&&md==='guided'&&!c.hint&&(x.h||x.y==='mc'||x.y==='txt');
@@ -1323,7 +1323,7 @@ function commit(){
   if(c.conf){const f=S.cf[c.conf];f[1]++;if(c.ok)f[0]++;if(c.conf==='s'&&!c.ok){st.hc=(st.hc||0)+1}}
   {const hh=new Date().getHours(),b=hh>=5&&hh<12?'m':hh<18?'t':'n';const o=S.hr[b]||(S.hr[b]=[0,0]);o[1]++;if(c.ok)o[0]++;const fa=R.i<8?S.fat.e:S.fat.l;fa[1]++;if(c.ok)fa[0]++}
   if(!c.ok)recConf(x,c);
-  st.seen++;
+  st.seen++;st.ms=(st.ms||0)+Math.min(ms,90000);if(!c.ok&&(x.y==='mc'||x.y==='tf')&&c.sel[0]!=null){st.wp=st.wp||{};st.wp[c.sel[0]]=(st.wp[c.sel[0]]||0)+1}
   if(c.ok){st.right++;st.last=1;st.box=Math.min(5,Math.max(1,(st.box||0)+((c.hint||c.conf==='g')?0:1)))}else{st.last=0;st.box=1}
   (S.tr[x.t]=S.tr[x.t]||[]).push(c.ok?1:0);S.tr[x.t]=S.tr[x.t].slice(-10);
   {const ty=x.tr?'tr':x.y;const p=S.pf[ty]||(S.pf[ty]={n:0,ok:0,ms:0});p.n++;if(c.ok)p.ok++;p.ms+=Math.min(ms,90000);const h=S.pf.hint||(S.pf.hint={n:0,ok:0});if(c.hint){h.n++;if(c.ok)h.ok++}}
@@ -1425,6 +1425,48 @@ function profCard(){
   const cxh=tc.length?`<div style="margin-top:10px"><b>Confunde con frecuencia</b>${tc.map(([k,n])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>Art. ${k.replace('-',' con Art. ')}</span><span class="tag">${n} veces</span></div>`).join('')}<button class="btn ghost sm" data-act="start:conf">Practicar confusiones</button></div>`:'';
   return `<div class="card flat"><h3>Cómo estudias</h3><div class="stack" style="gap:8px;margin-top:8px">${rows.map(r=>`<div><div class="row" style="justify-content:space-between"><span>${nm[r.k]}</span><span class="tag">${pct(r.a)}% · ${r.n}</span></div><div class="bar ${r.a<.7?'rz':''}"><i style="width:${pct(r.a)}%"></i></div></div>`).join('')}</div><p class="sub" style="margin:10px 0 0">Mejor formato: <b>${nm[best.k]}</b>.</p>${cxh}${tips.map(t=>`<div class="note" style="margin-top:8px">${t}</div>`).join('')}</div>`;
 }
+function reportText(){
+  const nm=(S.p&&S.p.name)||'Sin nombre',tot=Object.values(S.q).reduce((a,x)=>a+x.seen,0),rt=Object.values(S.q).reduce((a,x)=>a+x.right,0);
+  const L=['REPORTE · Guía de portación','Nombre: '+nm,'Fecha: '+todayStr(),'Respuestas: '+tot+(tot?' · aciertos '+pct(rt/tot)+'%':''),'Racha: '+((S.streak&&S.streak.n)||0)+' días · XP '+(S.xp||0)+' · rango '+rank(),'Preparación: '+pct(readiness())+'%',''];
+  L.push('POR TEMA');TOPICS.forEach(t=>L.push('- '+t.n+': '+pct(tMas(t.id))+'%'));
+  L.push('','ZONA ROJA');KEY_ARTS.forEach(a=>L.push('- Art. '+a+': '+pct(aMas(a))+'%'));
+  const sims=(S.sims||[]).slice(-3);if(sims.length){L.push('','SIMULACROS');sims.forEach(x=>L.push('- '+new Date(x.ts).toLocaleDateString('es-GT')+': '+x.ok+' de '+x.n))}
+  L.push('','MINIJUEGOS','- Partidas: '+(S.mgn||0)+' · récords: inconmutable '+((S.mgb&&S.mgb.inc)||0)+', arma la pena '+((S.mgb&&S.mgb.arm)||0)+', polígono '+((S.mgb&&S.mgb.fire)||0));
+  const cf=topConf(5);if(cf.length){L.push('','ARTÍCULOS QUE MEZCLA');cf.forEach(([k,v])=>L.push('- Art. '+k.replace('-',' con Art. ')+' ('+v+' veces)'))}
+  const fl=Object.keys(S.flag||{});if(fl.length){L.push('','MARCADAS COMO CONFUSAS ('+fl.length+')');fl.slice(0,15).forEach(id=>{const x=byId[id];if(x)L.push('- '+id+': '+x.q.slice(0,90))})}
+  const sus=Q.map(x=>[x,S.q[x.id]]).filter(([x,st])=>st&&st.seen>=3&&st.right/st.seen<=.34).map(([x,st])=>{
+    const wp=st.wp||{},top=Object.entries(wp).sort((a,b)=>b[1]-a[1])[0],w=Object.values(wp).reduce((a,b)=>a+b,0);
+    let sig=[];if(top&&top[1]>=2&&top[1]/Math.max(1,w)>=.7)sig.push('repite la misma opción equivocada');if(st.hc)sig.push('falló estando seguro');if(st.ms/st.seen>40000)sig.push('tarda mucho ('+Math.round(st.ms/st.seen/1000)+' s)');
+    return {x,st,sig,sc:(st.seen-st.right)+sig.length*2}}).sort((a,b)=>b.sc-a.sc).slice(0,10);
+  if(sus.length){L.push('','PREGUNTAS PARA REVISAR (acierta 1 de 3 o menos)');sus.forEach(o=>L.push('- '+o.x.id+' · '+o.st.right+'/'+o.st.seen+(o.sig.length?' · '+o.sig.join(', '):'')+' · '+o.x.q.slice(0,80)))}
+  return L.join('\n');
+}
+async function packBackup(){
+  const o=Object.assign({},S);o.hist=(S.hist||[]).slice(-150);const j=JSON.stringify(o);
+  try{if(window.CompressionStream){const cs=new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());let b='';buf.forEach(c=>b+=String.fromCharCode(c));return 'GZ1:'+btoa(b)}}catch(e){}
+  return 'GP1:'+btoa(unescape(encodeURIComponent(j)));
+}
+async function unpackBackup(t){
+  t=t.trim();const m=t.match(/(GZ1|GP1):[A-Za-z0-9+/=]+/);if(!m)throw 0;const [k,b]=[m[1],m[0].slice(4)];
+  if(k==='GP1')return JSON.parse(decodeURIComponent(escape(atob(b))));
+  const bin=atob(b),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+async function sendReport(){
+  const code=await packBackup(),txt=reportText()+'\n\n----- RESPALDO (no editar) -----\n'+code;
+  try{if(navigator.share){await navigator.share({title:'Reporte Guía de portación',text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toast('lupa','Reporte copiado','Pegarlo en WhatsApp o en un correo.')}catch(e){V.bk=txt;render()}
+}
+async function copyBackup(){
+  const code=await packBackup();
+  try{await navigator.clipboard.writeText(code);toast('lupa','Respaldo copiado','Guardarlo en un chat propio. Sirve para restaurar en otro teléfono.')}catch(e){V.bk=code;render()}
+}
+async function restoreBackup(){
+  const el=document.getElementById('rsb');if(!el)return;
+  try{const o=await unpackBackup(el.value);if(!o||typeof o!=='object'||!o.q)throw 0;localStorage.setItem(SKEY,JSON.stringify(Object.assign(blank(),o)));location.reload()}
+  catch(e){toast('lupa','No se pudo restaurar','El texto no tiene un respaldo válido. Hay que pegarlo completo, desde GZ1: o GP1:.')}
+}
+const reportCard=()=>`<div class="card"><h3>Reporte y respaldo</h3><p class="sub" style="margin:6px 0 10px">Envía a Jose un resumen de cómo va (temas, artículos débiles, preguntas confusas) junto con un respaldo del progreso. Se manda solo si se toca el botón.</p><div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="rep">Enviar a Jose</button><button class="btn ghost" style="flex:1" data-act="bk">Copiar respaldo</button></div>${V.bk?`<textarea readonly style="width:100%;margin-top:10px;height:90px">${esc(V.bk)}</textarea>`:''}<details style="margin-top:10px"><summary class="sub">Restaurar un respaldo</summary><textarea id="rsb" placeholder="Pegar aquí el respaldo (GZ1:… o GP1:…)" style="width:100%;margin-top:8px;height:80px"></textarea><button class="btn ghost sm" style="margin-top:8px" data-act="rs">Restaurar</button></details></div>`;
 function vProg(){
   const tot=Object.values(S.q).reduce((a,s)=>a+s.seen,0),rt=Object.values(S.q).reduce((a,s)=>a+s.right,0);
   const seen=Object.values(S.q).filter(s=>s.seen).length;
@@ -1433,7 +1475,7 @@ function vProg(){
   <div><div class="sec">Zona roja</div><div class="card flat stack">${KEY_ARTS.map(a=>`<div><div class="row" style="justify-content:space-between"><b>Art. ${a}</b><span class="tag">${pct(aMas(a))}%</span></div><div class="bar rz"><i style="width:${pct(aMas(a))}%"></i></div></div>`).join('')}</div></div>
   <div><div class="sec">Por tema</div><div class="card flat stack">${TOPICS.map(t=>`<div><div class="row" style="justify-content:space-between"><span>${esc(t.n)}</span><span class="tag">${pct(tMas(t.id))}%</span></div><div class="bar"><i style="width:${pct(tMas(t.id))}%"></i></div></div>`).join('')}</div></div>
   <div class="card flat"><h3>Cómo se calcula el dominio</h3><p class="sub" style="margin:6px 0 0">Cada pregunta sube de caja al acertarse y vuelve a la primera al fallarse. El dominio es el avance medio por caja, con doble peso para los artículos de la zona roja.</p></div>
-  ${profCard()}${logrosCard()}<div class="card flat"><h3>Nivel de dificultad</h3><p class="sub" style="margin:6px 0 10px">Automático sube solo según los aciertos. Para saltarse la espera, elegir uno fijo.</p><div class="seg lvseg">${[[0,'Automático'],[1,'Básico'],[2,'Medio'],[3,'Examen real']].map(([v,l])=>`<button data-act="lvl:${v}" aria-pressed="${(S.lvl||0)===v}" style="${(S.lvl||0)===v?'border-color:var(--brand);background:var(--brand-soft);color:var(--brand-tx)':''}">${l}</button>`).join('')}</div></div>
+  ${profCard()}${logrosCard()}${reportCard()}<div class="card flat"><h3>Nivel de dificultad</h3><p class="sub" style="margin:6px 0 10px">Automático sube solo según los aciertos. Para saltarse la espera, elegir uno fijo.</p><div class="seg lvseg">${[[0,'Automático'],[1,'Básico'],[2,'Medio'],[3,'Examen real']].map(([v,l])=>`<button data-act="lvl:${v}" aria-pressed="${(S.lvl||0)===v}" style="${(S.lvl||0)===v?'border-color:var(--brand);background:var(--brand-soft);color:var(--brand-tx)':''}">${l}</button>`).join('')}</div></div>
   <div class="row"><button class="btn ghost sm" data-act="cft">Confianza: ${S.conf===false?'apagada':S.conf==='all'?'siempre':'solo diagnóstico y simulacro'}</button><button class="btn ghost sm" data-act="snd">Sonido: ${S.snd===false?'apagado':'encendido'}</button><button class="btn ghost sm" data-act="clk" ${S.snd===false?'disabled':''}>Toques de botones: ${S.clk===false?'apagados':'encendidos'}</button><button class="btn ghost sm" data-act="editp">Cambiar ajustes</button><button class="btn ghost sm" data-act="reset">${V.confirm?'Tocar otra vez para borrar todo':'Reiniciar progreso'}</button></div>
   <p class="sub">Material de estudio elaborado con el Instructivo de Evaluación Primera Licencia de la DIGECAM y el Decreto 15-2009. No es un documento oficial y el examen real puede variar.</p></div>`;
 }
@@ -1489,6 +1531,10 @@ function act(s){
   if(k==='ls'){V.s=a;render();return}
   if(k==='cft'){S.conf=(S.conf===false)?'auto':(S.conf==='all')?false:'all';save();render();return}
   if(k==='lvl'){S.lvl=+a;save();render();return}
+  if(k==='flagq'){S.flag=S.flag||{};if(S.flag[a])delete S.flag[a];else S.flag[a]=Date.now();save();render();return}
+  if(k==='rep'){sendReport();return}
+  if(k==='bk'){copyBackup();return}
+  if(k==='rs'){restoreBackup();return}
   if(k==='snd'){S.snd=S.snd===false;save();render();return}
   if(k==='clk'){S.clk=S.clk===false;save();render();if(S.clk!==false)beep('pluck');return}
   if(k==='editp'){V={n:'onb',p:Object.assign({},S.p||{name:'',date:'',mins:20,style:'mix',retake:false})};render();return}
