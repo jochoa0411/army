@@ -773,7 +773,7 @@ const ACH=[
  ['escudoestrella','Siete misiones','7 misiones del día cumplidas',()=>(S.msd||0)>=7],
  ['trofeoplata','Jugador de campo','10 rondas de minijuegos',()=>(S.mgn||0)>=10],
  ['trofeo','Campeón','Simulacro con 95% o más',()=>S.sims.some(x=>x.ok/x.n>=.95)],
- ['gema','Primer millar','1000 Q acumulados',()=>(S.xp||0)>=1000],
+ ['gema','Primer millar','1000 méritos acumulados',()=>(S.xp||0)>=1000],
  ['cofre','Cofre lleno','300 preguntas respondidas',()=>Object.values(S.q).reduce((a,b)=>a+b.seen,0)>=300],
  ['boina','Boina roja','Alcanzó el rango de Capitán',()=>rankIdx()>=5]
 ];
@@ -1580,12 +1580,12 @@ function applyTheme(){
 const wallet=()=>Math.max(0,(S.xp||0)-(S.sp||0));
 const ACC={azul:['Azul',['#2f6fd1','#1f4f9e','#1f4f9e','#dfeafb','#ffffff'],['#6c9be8','#3e68b0','#9bbcf0','#1b2433','#0a1426']],naranja:['Naranja',['#e07b00','#a85a00','#a85a00','#ffecd1','#ffffff'],['#f0a040','#b06c18','#f5bd75','#2b2216','#241402']],morado:['Morado',['#7b4fd0','#5a35a8','#5a35a8','#ece4fb','#ffffff'],['#a98be8','#6f52b3','#c6b2f0','#241f33','#150d29']]};
 const SHOP=[['frz','fuego','Descanso de racha',120,'Si se salta un día, la racha no se rompe. Se usa solo.',()=>(S.frz||0)>=2?'Máximo 2':'' ],['vx','corazon','Vida extra en Polígono',40,'La próxima partida de Polígono empieza con 4 vidas.',()=>(S.vx||0)>=3?'Máximo 3':'']];
-function buy(id,cost,fn){if(wallet()<cost){snack('Faltan '+(cost-wallet())+' Q','Se ganan acertando preguntas, cumpliendo misiones y jugando.');beep('no');return false}S.sp=(S.sp||0)+cost;fn();save();beep('coin');render();return true}
+function buy(id,cost,fn){if(wallet()<cost){snack('Faltan '+(cost-wallet())+' méritos','Se ganan acertando preguntas, cumpliendo misiones y jugando.');beep('no');return false}S.sp=(S.sp||0)+cost;fn();save();beep('coin');render();return true}
 function applyAcc(){const r=document.documentElement,a=S.acc;if(a&&ACC[a])r.setAttribute('data-acc',a);else r.removeAttribute('data-acc')}
 const shopCard=()=>{const w=wallet(),has=a=>(S.accs||[]).includes(a);
-  return `<div class="card"><h3 class="hi">${ico('moneda',30)}<span>Intendencia</span></h3><p class="sub" style="margin:6px 0 10px">Disponible: <b>${w} Q</b>. Los Q se ganan acertando (6 a 17 por pregunta), cumpliendo misiones y jugando. Gastarlos no baja el rango.</p>
-  ${SHOP.map(([id,ic,t,c,d,mx])=>`<div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${ico(ic,36)}<div style="flex:1"><b>${t}</b><br><span class="sub">${d}${id==='frz'?' Tiene: '+(S.frz||0)+'.':' Tiene: '+(S.vx||0)+'.'}</span></div><button class="btn sm ${w>=c&&!mx()?'':'ghost'}" data-act="buy:${id}" ${mx()?'disabled':''}>${mx()||c+' Q'}</button></div>`).join('')}
-  <div style="padding:8px 0 0;border-top:1px solid var(--line)"><b>Color de la app</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm ${!S.acc?'':'ghost'}" data-act="acc:verde">Verde</button>${Object.entries(ACC).map(([k,v])=>`<button class="btn sm ${S.acc===k?'':'ghost'}" data-act="${has(k)?'acc:'+k:'buy:acc'+k}">${v[0]}${has(k)?'':' · 60 Q'}</button>`).join('')}</div></div></div>`};
+  return `<div class="card"><h3 class="hi">${ico('moneda',30)}<span>Intendencia</span></h3><p class="sub" style="margin:6px 0 10px">Disponible: <b>${w} méritos</b>. Los méritos se ganan acertando (6 a 17 por pregunta), cumpliendo misiones y jugando. Gastarlos no baja el rango.</p>
+  ${SHOP.map(([id,ic,t,c,d,mx])=>`<div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${ico(ic,36)}<div style="flex:1"><b>${t}</b><br><span class="sub">${d}${id==='frz'?' Tiene: '+(S.frz||0)+'.':' Tiene: '+(S.vx||0)+'.'}</span></div><button class="btn sm ${w>=c&&!mx()?'':'ghost'}" data-act="buy:${id}" ${mx()?'disabled':''}>${mx()||c+' mér.'}</button></div>`).join('')}
+  <div style="padding:8px 0 0;border-top:1px solid var(--line)"><b>Color de la app</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm ${!S.acc?'':'ghost'}" data-act="acc:verde">Verde</button>${Object.entries(ACC).map(([k,v])=>`<button class="btn sm ${S.acc===k?'':'ghost'}" data-act="${has(k)?'acc:'+k:'buy:acc'+k}">${v[0]}${has(k)?'':' · 60 mér.'}</button>`).join('')}</div></div></div>`};
 let _ip=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;if(V&&V.n==='prog')render()});
 const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
