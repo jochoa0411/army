@@ -1965,7 +1965,7 @@ function diagProfile(res){
 function vPatrol(){
   const P=posts(),cur=P.indexOf(byId[R.list[R.i]].t),first=R.i===0;
   return `<div class="top"><button class="btn ghost sm" data-act="quit">Salir</button><span class="tag">Reconocimiento</span></div>
-  ${guideRow(first?ps('salute'):ps('guide'),76,sub(first?'Patrulla de reconocimiento. Un puesto por tema, sin correcciones hasta el final. Cada pregunta tiene tiempo (30 segundos, 45 si tiene varias respuestas, 60 si se escribe): si se agota, cuenta como mala. Sirve para saber desde dónde partir, no para sumar puntos.':'Puesto cubierto. Sin correcciones por ahora: se anota y se avanza.'))}
+  ${guideRow(first?ps('salute'):ps('guide'),76,sub(first?'Esto no da puntos: mide desde dónde empezar. Una pregunta por tema, y no verás si acertaste hasta el final. Hay reloj: 30 segundos, 45 si hay varias respuestas, 60 si toca escribir. Si se acaba, cuenta como mala, así que mejor marcar algo que quedarse pensando.':'Puesto cubierto. Sin correcciones por ahora: se anota y se avanza.'))}
   <div class="card"><h3 class="hi">${ico('mapa',30)}<span>Ruta de la patrulla</span></h3><div class="stack" style="gap:8px;margin-top:10px">${P.map((t,i)=>{const st=i<cur?'done':i===cur?'now':'wait';return `<div class="post ${st}">${tile(t,40)}<span class="tx"><b>${esc(T[t].n)}</b><small>${st==='done'?'Cubierto':st==='now'?(first?'Primer puesto':'Siguiente puesto'):'Pendiente'}</small></span>${st==='done'?ico('check',24):st==='now'?ico('bandera',26):ico('candadoc',22)}</div>`}).join('')}</div>
   <button class="btn block" style="margin-top:14px" data-act="pgo">${first?'Iniciar patrulla':'Avanzar al puesto '+(cur+1)}</button></div>`;
 }
